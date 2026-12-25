@@ -90,6 +90,7 @@ export const sfx={
   glass(p){for(let i=0;i<7;i++)setTimeout(()=>thump(3200+Math.random()*4200,2800,.05*p,.12,'fx','triangle'),Math.random()*180);burst('highpass',4800,3500,1,.3*p,.25);},
   thunder(d){setTimeout(()=>{burst('lowpass',420,50,.6,.9,3.2,.08,'amb');thump(60,26,.6,1.6,'amb');},d*1000);},
   tick(hi){thump(hi?1300:950,900,.05,.025,'fx','square');},
+  honk(k,big){if(!S.on)return;const t=A.currentTime;for(const f of big?[196,247]:[392,494]){const o=A.createOscillator(),g=A.createGain(),l=A.createBiquadFilter();o.type='sawtooth';o.frequency.value=f*(.97+Math.random()*.06);l.type='lowpass';l.frequency.value=1800;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07*k,t+.02);g.gain.setValueAtTime(.07*k,t+.42);g.gain.linearRampToValueAtTime(0,t+.5);o.connect(l).connect(g).connect(n.trf);o.start(t);o.stop(t+.55);}},
   ui(up){thump(up?620:430,up?780:400,.05,.07,'fx','sine');},
   shutter(){burst('highpass',3000,5200,1,.22,.05);setTimeout(()=>burst('highpass',2400,4200,1,.18,.06),85);},
   wash(){burst('highpass',2600,1200,.5,.3,1.1,.2);},

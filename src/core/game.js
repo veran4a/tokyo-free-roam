@@ -156,10 +156,10 @@ function events(){
     else if(e.type==='pop'){sfx.pop(p);RT.flame=max(RT.flame||0,.10);}
     else if(e.type==='blow')sfx.blow(p);
     else if(e.type==='nitro')sfx.nitro();
-    else if(e.type==='land'){const h=clamp(p/9,0,1);sfx.land(h);cam.hit=max(cam.hit,h*.7);rumble(h*.5,h,160);if(h>.25)dust(x,v.p.y-v.t.cgh+.1-0,z,v.v.x*.4,v.v.z*.4,10*h,1,.25,.24,.23,.25);}
+    else if(e.type==='land'){const h=p;sfx.land(h);cam.hit=max(cam.hit,h*.7);rumble(h*.5,h,160);if(h>.25)dust(x,v.p.y-v.t.cgh+.1-0,z,v.v.x*.4,v.v.z*.4,10*h,1,.25,.24,.23,.25);}
     else if(e.type==='landed'){G.stats.jumps++;G.stats.longestAir=max(G.stats.longestAir,p);if(p>.7)emit('air',p);}
-    else if(e.type==='hit'){const h=clamp(p/16,0,1);if(h>.04){sfx.hit(h);if(h>.45)sfx.glass(h);cam.hit=max(cam.hit,h);sparks(x,e.y,z,v.v.x*.4,2,v.v.z*.4,h*46,v.p.y-v.t.cgh);rumble(h,h,220);if(p>3.5)dent(e.x,e.y,e.z,clamp((p-3)/13,.05,1));}}
-    else if(e.type==='scrape'||e.type==='grind'){if(Math.random()<.5)sfx.scrape(clamp(p/20,0,1));sparks(x,e.y,z,v.v.x*.8,1,v.v.z*.8,2+p*.15,v.p.y-v.t.cgh);RT.scr=min(1,RT.scr+.002);}
+    else if(e.type==='hit'){const h=min(1,p*1.25);if(h>.04){sfx.hit(h);if(h>.45)sfx.glass(h);cam.hit=max(cam.hit,h);sparks(x,e.y,z,v.v.x*.4,2,v.v.z*.4,h*46,v.p.y-v.t.cgh);rumble(h,h,220);if(p>.15)dent(e.x,e.y,e.z,clamp((p-.13)*1.7,.05,1));}}
+    else if(e.type==='scrape'||e.type==='grind'){if(Math.random()<.5)sfx.scrape(p);sparks(x,e.y,z,v.v.x*.8,1,v.v.z*.8,2+p*4,v.p.y-v.t.cgh);RT.scr=min(1,RT.scr+.002);}
   }
   v.events.length=0;
 }
@@ -209,7 +209,7 @@ function carLights(dt){
   const g=c.group;g.updateMatrixWorld(true);
   for(const {l,k} of spots){
     const ok=h&&!(RT.lampBroken&(k>0?1:2));
-    l.intensity=ok?(hi?520:290)*lerp(.35,1,night+(RT.tunnel?.7:0)):0;l.angle=hi?.44:.54;l.distance=hi?210:125;
+    l.intensity=ok?(hi?330:170)*lerp(.35,1,night+(RT.tunnel?.7:0)):0;l.angle=hi?.44:.54;l.distance=hi?210:125;
     if(!ok)continue;
     l.position.set(k*.62,.64,c.box.zF-.05).applyMatrix4(g.matrixWorld);l.target.position.set(k*(hi?.7:1.3),hi?.35:-.45,c.box.zF+22).applyMatrix4(g.matrixWorld);l.updateMatrixWorld();l.target.updateMatrixWorld();
   }

@@ -129,7 +129,7 @@ export function updateSky(dt,X,Z,photo){
   SK.flash=max(0,SK.flash-dt*(Math.random()<.25?1:4.5));
   hemi.color.copy(zen).multiplyScalar(1.5).lerp(hor,.45);const m=max(hemi.color.r,hemi.color.g,hemi.color.b,1e-4);hemi.color.multiplyScalar(1/m);
   hemi.groundColor.copy(hor).multiplyScalar(.45/m).lerp(tmp.setRGB(.12,.10,.07),.4);
-  hemi.intensity=lerp(1.15,.70,night)*(1+.15*cl)+SK.flash*5;
+  hemi.intensity=lerp(1.95,.70,night)*(1+.15*cl)+SK.flash*5;
   U.uZ.value.copy(zen);U.uH.value.copy(hor);U.uSC.value.copy(sc);U.uCl.value=w.cloud;U.uSI.value=si*.35;U.uFlash.value=SK.flash;U.uDark.value=w.storm*.8+w.rain*.25;
   U.uLine.value.set(sstep(700,-200,n),0,-1,clamp(1400/(1400+max(n+400,0)),.12,1));
   FOG.copy(hor).lerp(zen,.18).multiplyScalar(lerp(.92,.86,night));
