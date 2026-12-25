@@ -93,7 +93,7 @@ export class Car{
     CM.disc=St({map:T.disc,roughness:.32,metalness:1,envMapIntensity:1.3,emissive:0xff3a08,emissiveIntensity:0});
     const Bm=(r,g,b)=>this.material(new THREE.MeshBasicMaterial({color:new THREE.Color(r,g,b)}));
     CM.head=Bm(6.5,7.4,9);CM.high=Bm(.2,.2,.25);CM.brake=Bm(3,.05,.07);CM.rev=Bm(.1,.1,.1);CM.indL=Bm(.15,.06,.01);CM.indR=Bm(.15,.06,.01);
-    add(bg,CM.paint).customDepthMaterial=null;
+    add(bg,CM.paint);
     const inn=fx(Ph({color:0x0c0c0f,roughness:.6,metalness:.4,envMapIntensity:.5,side:THREE.DoubleSide}),'inner-'+ck,{'#include <clipping_planes_fragment>':'if(cutBase(vO)<.012)discard;',
       '#include <color_fragment>':`if(vO.z>1.4||vO.z<-1.7||(abs(vO.x)>.6&&vO.z<-.1)){vec2 q=(abs(vO.z)<1.?vO.zy:vO.xy);${sh.bars?'float hx=smoothstep(.2,.35,abs(fract(q.y*14.)-.5));diffuseColor.rgb*=mix(9.,.2,hx);':`q*=62.;q.x*=1.1547;q.y+=mod(floor(q.x),2.)*.5;q=abs(fract(q)-.5);float hx=abs(max(q.x*1.5+q.y,q.y*2.)-1.);diffuseColor.rgb*=mix(${sh.mesh?'9.':'3.2'},.12,smoothstep(.10,.22,hx));`}}`},cut,...VO);
     add(ig,inn,body,false);

@@ -1,0 +1,16 @@
+import {G,on} from './core/state.js';
+import {load,profile} from './core/save.js';
+import * as game from './core/game.js';
+import {pollPad,down} from './core/input.js';
+window.G=G;window.game=game;
+const log=(p,t)=>{document.title=Math.round(p*100)+'% '+t;};
+await load();
+await game.boot(log);
+const q=new URLSearchParams(location.search),st=game.START.find(s=>s[0]===(q.get('start')||'neon'))[2]();
+if(q.has('hour'))G.settings.hour=+q.get('hour');if(q.has('weather'))game.pickWeather(q.get('weather'),true);
+await game.loadAround(st.x,st.z,log);
+game.placeCar(st);
+G.mode='drive';game.warmup();
+let last=performance.now();
+const loop=t=>{requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(.0005,(t-last)/1000));last=t;pollPad();game.frame(dt);};
+requestAnimationFrame(loop);window.ready=1;

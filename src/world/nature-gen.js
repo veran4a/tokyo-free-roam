@@ -550,8 +550,8 @@ function grass(r,count){
     if(x>1500&&x<3300&&fieldCell(x,z))continue;
     let ok=true;for(const h of roadHits(x,z,.5,HA))ok=false;
     if(!ok)continue;
-    const h=groundHeight(x,z);if(h<SEA+3||(riverDist(x,z)?.d<6))continue;
-    o.push(x-GS.OX,h-.04,z-GS.OZ,(.5+s*.8)*(vnoise(x/14,z/14,8)*.9+.45));
+    const u=(x-T.x0)/4,w=(z-T.z0)/4,i=min(47,floor(u)),j=min(47,floor(w)),p=u-i,e=w-j,H=T.heights,k=j*49+i,h00=H[k],h11=H[k+50],h=e>p?h00+(H[k+49]-h00)*e+(h11-H[k+49])*p:h00+(H[k+1]-h00)*p+(h11-H[k+1])*e;if(h<SEA+3||(riverDist(x,z)?.d<6))continue;
+    o.push(x-GS.OX,h-.03,z-GS.OZ,(.20+s*.30)*(vnoise(x/14,z/14,8)*1.1+.45));
   }
   T.grass=new Float32Array(o);
 }

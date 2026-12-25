@@ -3,7 +3,7 @@ import {UN} from './gfx.js';
 import {T} from './textures.js';
 
 export const GL_C=`
-uniform float uTime;uniform sampler2D uNoise;uniform float uNight;uniform float uWet;uniform float uRain;uniform float uGlow;uniform vec2 uWO;varying vec3 vWP;varying vec3 vWN;
+uniform float uTime;uniform sampler2D uNoise;uniform float uNight;uniform float uWet;uniform float uRain;uniform float uGlow;uniform float uWind;uniform vec2 uWO;varying vec3 vWP;varying vec3 vWN;
 #define WXZ (vWP.xz+uWO)
 float h21(vec2 p){p=fract(p*vec2(.12334,.45621));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float cityK(){return uNight*smoothstep(1330.,1090.,vWP.z+uWO.y);}
@@ -21,7 +21,7 @@ export function fx(mat,key,f={},pars='',vh='',vb=''){
 #ifdef USE_INSTANCING
 q=instanceMatrix*q;
 #endif
-vWP=(modelMatrix*q).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);}
+vWP=(modelMatrix*q).xyz;vWN=${mat.isMeshBasicMaterial?'vec3(0.,1.,0.)':'normalize(mat3(modelMatrix)*objectNormal)'};}
 #include <project_vertex>`);
     let fs=GL_C+pars+'\n'+s.fragmentShader;
     for(const [k,v] of Object.entries(f))fs=fs.replace(k,()=>v);
@@ -81,7 +81,8 @@ return wc*L*mask*sh*mix(.07,1.,uNight);}
 const GL_TERRAIN=`
 uniform sampler2D tGrass;uniform sampler2D tGrassN;uniform sampler2D tRock;uniform sampler2D tRockN;varying vec4 vSp;uniform float uHole;uniform vec3 uCam;
 `;
-export const GL_INST=`attribute vec4 aI;attribute vec2 aS;`;
+export const GL_INST=`attribute vec4 aI;attribute vec2 aS;
+`;
 const instBegin=(sway)=>`vec3 transformed;{float c=cos(aS.x),s=sin(aS.x);vec3 p=position*aI.w;p.xz=mat2(c,-s,s,c)*p.xz;
 ${sway?`float k=smoothstep(.5,8.,position.y)*${sway.toFixed(2)};p.x+=sin(uTime*1.3+aI.x*.3+position.y*.6+position.z)*(.04+uWind*.16)*k;p.z+=cos(uTime*1.05+aI.z*.3+position.x*.8)*(.03+uWind*.12)*k;`:''}
 transformed=p+aI.xyz;}`;
@@ -109,7 +110,7 @@ export function buildMaterials(){
   M.conc=fx(St({map:T.conc,normalMap:T.concN,roughness:.82,envMapIntensity:.5}),'conc',{'#include <aomap_fragment>':GL_ST(.5)});
   M.metal=fx(St({roughness:.38,metalness:.7,envMapIntensity:.9}),'metal',{'#include <aomap_fragment>':GL_ST(.5)});
   M.timber=fx(St({map:T.conc,normalMap:T.concN,roughness:.88,envMapIntensity:.35}),'timber',{'#include <aomap_fragment>':GL_ST(.4),'#include <color_fragment>':'#include <color_fragment>\ndiffuseColor.rgb*=1.5;'});
-  M.lit=fx(St({roughness:.5,envMapIntensity:.5}),'lit',{'#include <emissivemap_fragment>':'totalEmissiveRadiance=vColor*(.42+.4*abs(dot(normal,normalize(vec3(.4,.2,.9)))))*mix(.12,1.,uNight);'});
+  M.lit=fx(St({roughness:.5,envMapIntensity:.5}),'lit',{'#include <emissivemap_fragment>':'totalEmissiveRadiance=vColor.rgb*(.42+.4*abs(dot(normal,normalize(vec3(.4,.2,.9)))))*mix(.12,1.,uNight);'});
   const fac=(k,lr,warm,e,o)=>{const t=T[k];M[k]=fx(St({map:t.map,normalMap:t.n,roughnessMap:t.m,metalnessMap:t.m,roughness:1,metalness:1,emissiveMap:t.e,emissive:0xffffff,...o}),'fac'+k,{
     '#include <emissivemap_fragment>':`totalEmissiveRadiance=facadeE(vMapUv,texture2D(emissiveMap,vEmissiveMapUv).r,${lr.toFixed(3)},${warm.toFixed(3)})*${e.toFixed(3)};`,
     '#include <aomap_fragment>':GL_ST(.62,.055)},GL_FAC);};
@@ -127,7 +128,7 @@ c*=mix(mix(.35,1.35,px),1.,smoothstep(.25,.8,fw));c*=1.+.25*smoothstep(.02,0.,ab
 diffuseColor.rgb=c*vColor.g*mix(.7,1.,uGlow);}`,'#include <color_fragment>':''});
   M.wood=fx(new THREE.MeshStandardMaterial({color:0x4a332b,roughness:.95,map:T.conc,normalMap:T.concN}),'wood',{'#include <aomap_fragment>':GL_ST(.6)});
   M.leaf=fx(new THREE.MeshStandardMaterial({map:T.blossom,alphaTest:.42,side:THREE.DoubleSide,roughness:.8,envMapIntensity:.5}),'leaf',{
-    '#include <emissivemap_fragment>':'totalEmissiveRadiance=diffuseColor.rgb*(vec3(1.,.72,.62)*.34*exp(-max(vWP.y-3.,0.)*.12)+vec3(.05,.03,.07))*cityK();'},'','',
+    '#include <emissivemap_fragment>':'totalEmissiveRadiance=diffuseColor.rgb*(vec3(1.,.72,.62)*.34*exp(-max(vWP.y-3.,0.)*.12)+vec3(.05,.03,.07))*cityK();','#include <normal_fragment_begin>':'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'},'','',
     `{vec3 ip=vec3(0.);
 #ifdef USE_INSTANCING
 ip=instanceMatrix[3].xyz;
@@ -178,7 +179,7 @@ diffuseColor.rgb=mix(vec3(.03,.15,.15),diffuseColor.rgb,smoothstep(-10.,120.,sh)
 
   const foliage=(key,map,sway,o={})=>fx(new THREE.MeshStandardMaterial({map,vertexColors:true,alphaTest:.4,side:THREE.DoubleSide,roughness:.82,envMapIntensity:.45,...o}),key,{
     '#include <aomap_fragment>':'#include <aomap_fragment>\nreflectedLight.directDiffuse*=1.15;{float bl=pow(clamp(dot(normalize(vWP-cameraPosition),uSun),0.,1.),3.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*uSunC*bl*.22;}',
-    'gl_FragColor':'gl_FragColor'},'uniform vec3 uSun;uniform vec3 uSunC;');
+    '#include <normal_fragment_begin>':'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'},'uniform vec3 uSun;uniform vec3 uSunC;');
   const inst=(m,sway)=>{
     const prev=m.onBeforeCompile;
     m.onBeforeCompile=s=>{prev(s);s.vertexShader=GL_INST+s.vertexShader.replace('#include <begin_vertex>',instBegin(sway)).replace('#include <beginnormal_vertex>',instNormal).replace('uniform float uTime;','uniform float uTime;');};

@@ -96,7 +96,7 @@ function* install(j){
     const l=[];sakuraMeshes(o,l);for(const m of l){gr.add(m);yield 20000;}
   }else if(j.type==='tile'){
     const m=impostorMesh(o);if(m){gr.add(m);yield 40000;}
-    if(!o.lod){const q=grassMesh(o);if(q){gr.add(q);yield 60000;}}
+    if(!o.lod){const q=grassMesh(o);if(q)for(const m of q){m.visible=false;gr.add(m);yield 30000;}}
   }
   o.group=gr;place(o);
 }
@@ -171,7 +171,7 @@ export function stream(X,Z,vx,vz,budget=700000,ms=2.2){
     for(const j of w){if(pending.has(j.k))continue;if(!ask(j))break;}
     const near=(gz<CITY_EDGE+S*2?1.75:0)*S;
     for(const c of world.city.values()){const v=hypot((c.i+.5)*S-gx,(c.j+.5)*S-gz)<S*(G.settings.envDetail>2?2.6:G.settings.envDetail>1?2:G.settings.envDetail?1.6:1.2);if(c.dv!==v){c.dv=v;for(const m of c.group.children)if(DETAIL.has(m.userData.k))m.visible=v;}}
-    for(const c of world.tiles.values()){const d=hypot(c.oX-X,c.oZ-Z),v=d<(G.settings.envDetail>1?420:280),g=d<240;if(c.dv!==v||c.gv!==g){c.dv=v;c.gv=g;for(const m of c.group.children){if(DETAIL.has(m.userData.k))m.visible=v;if(m.userData.grass)m.visible=g;}}}
+    for(const c of world.tiles.values()){const d=hypot(c.oX-X,c.oZ-Z),v=d<(G.settings.envDetail>1?420:280),g=!c.lod&&d<260;if(c.dv!==v||g||c.gv){c.dv=v;c.gv=g;const fd=M.tuft.fade.value+38;for(const m of c.group.children){const q=m.userData.grass;if(DETAIL.has(m.userData.k))m.visible=v;if(q)m.visible=g&&hypot(c.oX+q[0]-X,c.oZ+q[1]-Z)<fd;}}}
     if(farHole)farHole.value=max(0,G.settings.nature-TILE*1.4);
     stats.city=world.city.size;stats.tiles=world.tiles.size;stats.pending=pending.size;
   }

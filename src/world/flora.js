@@ -42,11 +42,11 @@ const UP=V(0,1,0);
 function sugi(){
   const l=new Leaf(),r=RNG(.21);
   l.trunk([V(0,-.3,0),V(.05,7,.04),V(0,15.4,0)],.34,.05,4);
-  for(let k=0;k<13;k++){
-    const t=k/12,y=lerp(3.4,15,t),R=lerp(2.7,.55,t**.85),n=k>10?3:5,o=r()*6;
+  for(let k=0;k<24;k++){
+    const t=k/23,y=lerp(2.8,14.9,t),R=lerp(2.9,.5,t**.9)*r.r(.86,1.08),n=k>19?4:6,o=r()*6;
     for(let q=0;q<n;q++){
-      const a=o+q/n*TAU+r.r(-.2,.2),d=V(sin(a),0,cos(a)),up=V(d.x*.88,-.34+t*.7,d.z*.88).normalize(),right=V(d.z,0,-d.x),s=lerp(.55,1.1,t)*r.r(.85,1.1);
-      l.card(V(0,y,0),right,up,R*1.25,R*1.25,0,[s,s,s],V(d.x*.6,.75,d.z*.6).normalize());
+      const a=o+q/n*TAU+r.r(-.25,.25),d=V(sin(a),0,cos(a)),up=V(d.x*.85,-.42+t*.75+r.r(-.1,.1),d.z*.85).normalize(),right=V(d.z,r.r(-.35,.35),-d.x).normalize(),s=lerp(.62,1.12,t)*r.r(.82,1.12);
+      l.card(V(0,y,0),right,up,R*1.45,R*1.2,0,[s,s,s],V(d.x*.7,.62,d.z*.7).normalize());
     }
   }
   l.card(V(0,14.2,0),V(1,0,0),UP,1.1,2.5,0,[1.1,1.1,1.1],UP);l.card(V(0,14.2,0),V(0,0,1),UP,1.1,2.5,0,[1.1,1.1,1.1],UP);
@@ -101,7 +101,7 @@ function rock(){
 }
 function tuftGeometry(cell){
   const P=[],N=[],U=[],I=[],u=cell*.5;
-  for(let k=0;k<2;k++){const a=k*PI/2+.4,x=cos(a)*.5,z=sin(a)*.5,q=P.length/3;P.push(-x,0,-z,x,0,z,x,1,z,-x,1,-z);N.push(0,1,0,0,1,0,0,1,0,0,1,0);U.push(u+.01,.01,u+.49,.01,u+.49,.98,u+.01,.98);I.push(q,q+1,q+2,q,q+2,q+3);}
+  for(let k=0;k<2;k++){const a=k*PI/2+.4,x=cos(a)*.75,z=sin(a)*.75,q=P.length/3;P.push(-x,0,-z,x,0,z,x,1,z,-x,1,-z);N.push(0,1,0,0,1,0,0,1,0,0,1,0);U.push(u+.01,.01,u+.49,.01,u+.49,.98,u+.01,.98);I.push(q,q+1,q+2,q,q+2,q+3);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
   g.setAttribute('color',new THREE.Float32BufferAttribute(new Array(24).fill(1),3));g.setIndex(I);return g;
 }
@@ -196,15 +196,22 @@ export function impostorMesh(tile){
   return m;
 }
 export function grassMesh(tile){
-  const n=tile.grass?tile.grass.length/4:0;
-  if(!n)return null;
-  const base=grassMesh.g||(grassMesh.g=tuftGeometry(0)),g=new THREE.InstancedBufferGeometry(),B=new Float32Array(n*2);
-  for(let i=0;i<n;i++)B[i*2]=(i*2.39996)%TAU;
-  for(const k of['position','normal','uv','color'])g.setAttribute(k,base.attributes[k]);
-  g.setIndex(base.index);g.setAttribute('aI',new THREE.InstancedBufferAttribute(tile.grass,4));g.setAttribute('aS',new THREE.InstancedBufferAttribute(B,2));g.instanceCount=n;
-  g.boundingSphere=new THREE.Sphere(V(0,(tile.minH+tile.maxH)/2||0,0),150+(tile.maxH||0));
-  const m=new THREE.Mesh(g,M.tuft);m.layers.set(LAYER.DETAIL);m.matrixAutoUpdate=false;m.receiveShadow=true;m.userData.grass=true;
-  return m;
+  const N=tile.grass?tile.grass.length/4:0;
+  if(!N)return null;
+  const base=grassMesh.g||(grassMesh.g=tuftGeometry(0)),D=tile.grass,cells=Array.from({length:16},()=>[]),out=[];
+  for(let i=0;i<N;i++)cells[min(3,max(0,Math.floor((D[i*4]+96)/48)))+4*min(3,max(0,Math.floor((D[i*4+2]+96)/48)))].push(i);
+  cells.forEach((c,k)=>{
+    const n=c.length;if(!n)return;
+    const g=new THREE.InstancedBufferGeometry(),A=new Float32Array(n*4),B=new Float32Array(n*2);let lo=1e9,hi=-1e9;
+    c.forEach((i,q)=>{for(let e=0;e<4;e++)A[q*4+e]=D[i*4+e];B[q*2]=(i*2.39996)%TAU;lo=min(lo,D[i*4+1]);hi=max(hi,D[i*4+1]);});
+    for(const q of['position','normal','uv','color'])g.setAttribute(q,base.attributes[q]);
+    g.setIndex(base.index);g.setAttribute('aI',new THREE.InstancedBufferAttribute(A,4));g.setAttribute('aS',new THREE.InstancedBufferAttribute(B,2));g.instanceCount=n;
+    const cx=(k%4)*48-72,cz=(k>>2)*48-72;
+    g.boundingSphere=new THREE.Sphere(V(cx,(lo+hi)/2,cz),36+(hi-lo)/2);
+    const m=new THREE.Mesh(g,M.tuft);m.layers.set(LAYER.DETAIL);m.matrixAutoUpdate=false;m.receiveShadow=true;m.userData.grass=[cx,cz];out.push(m);
+  });
+  tile.grass=null;
+  return out;
 }
 const last={x:1e9,z:1e9,v:-1};
 export function updateFlora(x,z,force=false){
