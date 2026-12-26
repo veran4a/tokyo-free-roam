@@ -25,3 +25,9 @@ Bu liste, geliştirme isteğinde geçip bu sürümde eksik ya da sınırlı kala
 5. Hayalet araçla kendi sürüşüne karşı serbest zaman denemesi
 6. Ormanlık patikalarda daha zorlu arazi yolları ve su geçişleri
 7. WebGPU sürümü için ön çalışma
+
+## Henüz denenmeyenler
+
+- Oyun kolu yalnızca sanal kolla denendi. Gerçek kol ve titreşim denenmedi.
+- Testler yalnızca Chrome ve tek bir bilgisayarda (Ryzen 7 9800X3D, RX 9070 XT) yapıldı. Firefox, Safari ve daha zayıf ekran kartları denenmedi.
+- Bellek testi yaklaşık bir dakikalık hızlı sürüştür. Saatlerce süren oturum ölçülmedi.

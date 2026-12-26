@@ -65,6 +65,16 @@ export const SENARYO={
     const r=await ev(`(async()=>{const L=T.layout,S=180;let e=null;const w=L.warp(4*S+16,2*S);G.settings.traffic=0;await T.put({...T.deck(-500),y:.1});G.vehicle.p.y=G.vehicle.t.cgh+.05;const y0=T.ground.heightAt(G.vehicle.p.x,G.vehicle.p.z,1.2);const d=T.deck(260);const q=await T.route({x:d.x,z:d.z,y:L.DY},24,42,()=>{});let hi=G.vehicle.p.y,mis=0;return{y0,hi,left:q?.left,len:q?.r.len,on:G.vehicle.contacts,ramp:q?.r.steps.some(s=>s.kind==='ramp')};})()`);
     log('zeminden üst yola',r);ok(r.ramp,'rota rampayı kullanmadı');ok(r.hi>8.5&&r.left<40,'üst yola çıkılamadı');ok(Math.abs(r.y0)<1,'alt yol yüksekliği');
   },
+  async atlama({ev,ok,log,shot}){
+    const r=await ev(`(async()=>{const L=T.layout,S=L.S,o={};G.settings.traffic=0;const f=[];for(let i=-14;i<15;i++)for(let j=-14;j<L.CITY_J-1;j++){const k=L.kickerAt(i,j,0);if(k&&!L.isEX(i))f.push([i,j,k]);}
+      const c=G.vehicle;for(const [ad,mega,hiz] of[['kucuk',false,25],['buyuk',true,36],['buyukYavas',true,17]]){const q=f.filter(z=>!!z[2].mega===mega).sort((a,b)=>Math.abs(a[0])+Math.abs(a[1])-Math.abs(b[0])-Math.abs(b[1]))[0];if(!q){o[ad]=null;continue;}
+        const [i,j,k]=q,sd=k.side<0?-1:1,l=L.hwX(i)>10?6:4.6,a0=mega?72:84,len=mega?25:12,at=a=>{const x=i*S+sd*l,z=sd>0?j*S+a:j*S+S-a,w=L.warp(x,z);return{x:w[0],z:w[1],yaw:Math.atan2(L.fd(z)*sd,sd)};};
+        const b=at(a0-22);await T.put({x:b.x,z:b.z,y:.1,yaw:b.yaw});await T.wait(700);const e=at(a0+len*.5);const yaw=Math.atan2(e.x-c.p.x,e.z-c.p.z);game.placeCar({x:b.x,z:b.z,y:.1,yaw},true);await T.wait(300);c.v.x=Math.sin(yaw)*hiz;c.v.z=Math.cos(yaw)*hiz;
+        let air=0,run=0,hi=0,min=9,vh=null,dv=0,mL=9,ML=0,step=0,py=c.p.y;await T.watch(7,ms=>{const v=Math.hypot(c.v.x,c.v.z),h=c.p.y-c.t.cgh;hi=Math.max(hi,h);step=Math.max(step,Math.abs(c.p.y-py));py=c.p.y;if(c.contacts===0){run+=ms;air=Math.max(air,run);if(vh!==null)dv=Math.max(dv,Math.abs(v-vh));vh=v;}else{run=0;vh=null;}for(const w of c.wheels){mL=Math.min(mL,w.L);ML=Math.max(ML,w.L);}min=Math.min(min,h-T.ground.heightAt(c.p.x,c.p.z,c.p.y+.3));});
+        o[ad]={hava:+(air/1000).toFixed(2),tepe:+hi.toFixed(2),kayip:+dv.toFixed(2),adim:+step.toFixed(2),alt:+min.toFixed(2),sus:[+mL.toFixed(2),+ML.toFixed(2)],son:+(c.p.y-c.t.cgh).toFixed(2),dik:+c.m[4].toFixed(2),hiz:Math.round(Math.hypot(c.v.x,c.v.z)*3.6)};}
+      return o;})()`);
+    await shot('atlama');log('rampa',r);for(const k of['kucuk','buyuk','buyukYavas']){const q=r[k];ok(q,k+' rampa bulunamadı');ok(q.hava>.25,k+' havalanmadı');ok(q.kayip<.6,k+' havada takıldı');ok(q.adim<1.2&&q.son<1,k+' üst yola sıçradı');ok(q.alt>-.3,k+' yere battı');ok(q.sus[0]>=0&&q.sus[1]<1.01,k+' süspansiyon');ok(q.dik>.85,k+' devrildi');}
+  },
   async kopru({ev,ok,log,shot,wait}){
     const r=await ev(`(async()=>{await T.put({...T.deck(-500),y:.1});G.settings.traffic=0;const c=G.vehicle;c.v.y=9;let hi=0,lo=99;await T.watch(2.2,()=>{hi=Math.max(hi,c.p.y);});const a=c.p.y;await T.put(T.deck(-500));await T.watch(1,()=>{lo=Math.min(lo,c.p.y);});return{hi,a,lo};})()`);await shot('ust');
     log(`altta zıplama tepesi ${r.hi.toFixed(2)} m, sonra ${r.a.toFixed(2)} m; üstte en alçak ${r.lo.toFixed(2)} m`);ok(r.hi<8.4&&r.a<1.5,'üst yola ışınlandı');ok(r.lo>9,'üst yoldan düştü');
