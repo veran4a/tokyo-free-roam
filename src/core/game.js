@@ -323,14 +323,15 @@ export function draw(dt,mode,cx,cy,cz){
   camera.getWorldDirection(v1);
   if(s.shadow&&!RT.indoor){focusShadow(cx+v1.x*f,cy,cz+v1.z*f);if(s.shadow>2000||!(shT++%2)||RT.shadowNow)renderer.shadowMap.needsUpdate=true;}
   const ph=RT.photo;
-  post.render({blur:mode==='drive'||mode==='bench'?cam.blur:0,time:G.time,dofOn:mode==='photo'&&ph?.aperture>0,focus:ph?.focus||6,aperture:(ph?.aperture||0)*.6,atmos:!RT.indoor});
+  post.render({blur:mode==='drive'||mode==='bench'?cam.blur:0,time:G.time,dofOn:mode==='photo'&&ph?.aperture>0,focus:ph?.focus||6,aperture:(ph?.aperture||0)*.6,atmos:!RT.indoor,drops:(mode==='drive'||mode==='bench')&&cam.mode>1&&cam.mode<6&&!RT.covered?G.weather.rain:0});
   post.gpu.end();
   RT.calls=renderer.info.render.calls;RT.tris=renderer.info.render.triangles;
 }
-export function warmup(){
-  scene.traverse(o=>{if(o.isMesh)o.userData.fc=o.frustumCulled;});
-  for(let k=0;k<6;k++)post.envStep(G.car.group.position.x,G.car.group.position.y+1,G.car.group.position.z,true);
+export async function warmup(){
+  for(let k=0;k<2;k++)post.envStep(G.car.group.position.x,G.car.group.position.y+1,G.car.group.position.z,true);
   G.car.setEnv(post.env.tex);
+  buildGarageRoom();const seen=new Set();for(const k in M){const m=M[k];if(m?.isMaterial&&!m.isShaderMaterial)seen.add(m);}
+  await post.precompile(seen);RT.envAll=1;
 }
 post.env.onReady=t=>{carEnv.tex=t;G.car?.setEnv(t);};
 export function applyGraphics(keys){

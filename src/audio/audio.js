@@ -14,7 +14,7 @@ export function initAudio(){
   try{A=S.A=new(window.AudioContext||window.webkitAudioContext)();}catch{return;}
   S.on=true;
   const cp=A.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;cp.connect(A.destination);
-  out=n.master=gain(0,cp);
+  out=S.out=n.master=gain(0,cp);
   const len=A.sampleRate*3;nb=A.createBuffer(1,len,A.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
   const ir=A.createBuffer(2,A.sampleRate*1.9,A.sampleRate);for(let c=0;c<2;c++){const q=ir.getChannelData(c);for(let i=0;i<q.length;i++)q[i]=(Math.random()*2-1)*pow(1-i/q.length,3);}
   rev=A.createConvolver();rev.buffer=ir;n.rev=gain(.14,out);rev.connect(n.rev);
