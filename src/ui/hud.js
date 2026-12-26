@@ -45,16 +45,17 @@ function gauge(v){
   x.textBaseline='alphabetic';x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=8;x.fillStyle='#fff';
   const gearT=v.rev&&v.vf<.8?'R':ev?'D':v.shiftT>0?'·':String(v.gear);
   if(mode==='analog'){x.font='600 34px '+F;x.textAlign='center';x.fillText(round(sp),cx,cy+58);x.font='500 12px '+F;x.fillStyle='#cfc5d5';x.fillText(mph?'mil/sa':'km/sa',cx,cy+74);x.font='600 24px '+F;x.fillStyle='#f3a6c4';x.fillText(gearT,cx+70,cy+72);}
-  else{const Y=mode==='digital'?180:cy+22,X=mode==='digital'?250:cx+48;x.textAlign='right';x.font='600 '+(mode==='digital'?86:68)+'px '+F;x.fillText(round(sp),X,Y);x.textAlign='left';x.font='500 13px '+F;x.fillStyle='#cfc5d5';x.fillText(mph?'mil/sa':'km/sa',X+4,Y);x.font='600 30px '+F;x.fillStyle=r>red*.93?'#ff5a4e':'#f3a6c4';x.fillText(gearT,X+6,Y-22);}
+  else if(mode==='both'){x.textAlign='center';x.font='600 66px '+F;x.fillText(round(sp),cx,cy+26);x.font='500 13px '+F;x.fillStyle='#cfc5d5';x.fillText(mph?'mil/sa':'km/sa',cx,cy+43);x.font='600 34px '+F;x.fillStyle=r>red*.93?'#ff5a4e':'#f3a6c4';x.fillText(gearT,cx,cy-36);}
+  else{const Y=180,X=250;x.textAlign='right';x.font='600 '+(mode==='digital'?86:68)+'px '+F;x.fillText(round(sp),X,Y);x.textAlign='left';x.font='500 13px '+F;x.fillStyle='#cfc5d5';x.fillText(mph?'mil/sa':'km/sa',X+4,Y);x.font='600 30px '+F;x.fillStyle=r>red*.93?'#ff5a4e':'#f3a6c4';x.fillText(gearT,X+6,Y-22);}
   x.shadowBlur=0;
-  const nx=mode==='digital'?56:cx-54,nw=mode==='digital'?232:108,ny=mode==='digital'?210:cy+44;
+  const nx=mode==='digital'?56:cx-54,nw=mode==='digital'?232:108,ny=mode==='digital'?210:cy+54;
   if(mode!=='analog'){x.fillStyle='rgba(241,236,242,.18)';x.beginPath();x.roundRect(nx,ny,nw,5,2.5);x.fill();if(v.nitro>.01){x.fillStyle=v.nosOn?'#ffffff':'#8fd3ff';x.beginPath();x.roundRect(nx,ny,max(5,nw*v.nitro),5,2.5);x.fill();}}
   else{x.lineWidth=5;x.strokeStyle='rgba(241,236,242,.18)';x.beginPath();x.arc(cx,cy,R+8,PI*.62,PI*.38,true);x.stroke();x.strokeStyle='#8fd3ff';x.beginPath();x.arc(cx,cy,R+8,PI*.62,PI*(.62-.24*v.nitro),true);x.stroke();}
-  if(v.boost>.05&&mode==='both'){x.fillStyle='#cfc5d5';x.font='500 11px '+F;x.textAlign='center';x.fillText('Turbo '+nf(v.boost*1.4,1)+' bar',cx,cy+64);}
+  if(v.boost>.05&&mode==='both'){x.fillStyle='#cfc5d5';x.font='500 11px '+F;x.textAlign='center';x.fillText('Turbo '+nf(v.boost*1.4,1)+' bar',cx,cy+75);}
   const L=246,b=lights.blink<.5;x.textBaseline='middle';
   tri(56,L,-1,(lights.left||lights.hazard)&&b);tri(288,L,1,(lights.right||lights.hazard)&&b);
   lamp(88,L,lights.head,'#8fe0a8','FAR');lamp(122,L,lights.head&&lights.high,'#7fb2ff','UZUN');lamp(156,L,v.hand,'#ff7a6e','EL F.');lamp(188,L,v.absOn>0,'#ffc46b','ABS');lamp(218,L,v.tcsOn>0,'#ffc46b','TCS');lamp(248,L,v.espOn>0,'#ffc46b','ESP');
-  if(!lights.engine){x.fillStyle='#ff7a6e';x.font='600 13px '+F;x.textAlign='center';x.fillText('Motor kapalı',cx,cy-40);}
+  if(!lights.engine){x.fillStyle='#ff7a6e';x.font='600 13px '+F;x.textAlign='center';x.fillText('Motor kapalı',cx,cy-72);}
 }
 export function turnIcon(c,kind,S=64){
   c.clearRect(0,0,S,S);c.save();c.scale(S/64,S/64);c.strokeStyle=c.fillStyle='#f1ecf2';c.lineWidth=7;c.lineCap='round';c.lineJoin='round';

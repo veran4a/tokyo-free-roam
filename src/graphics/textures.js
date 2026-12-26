@@ -47,6 +47,10 @@ export function loadTextures(scale,onProgress){
     }
   });
 }
+export function setAniso(renderer,v){
+  const gl=renderer.getContext(),x=gl.getExtension('EXT_texture_filter_anisotropic');
+  eachTexture(t=>{t.anisotropy=v;const h=renderer.properties.get(t).__webglTexture;if(h&&x){renderer.state.bindTexture(gl.TEXTURE_2D,h);gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,v);}});
+}
 export function eachTexture(fn){
   for(const v of Object.values(T))if(v.isTexture)fn(v);else for(const u of Object.values(v))fn(u);
 }

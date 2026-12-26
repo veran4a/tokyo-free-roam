@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {G,on,emit} from './state.js';
 import {PI,sin,cos,abs,min,max,hypot,clamp,lerp,sstep,round,floor,exp,atan2,angDiff} from './math.js';
 import {renderer,scene,camera,UN,O,LAYER,rebaseIfNeeded,FOG} from '../graphics/gfx.js';
-import {loadTextures,eachTexture} from '../graphics/textures.js';
+import {loadTextures,setAniso} from '../graphics/textures.js';
 import {buildMaterials,M} from '../graphics/materials.js';
 import {updateSky,focusShadow,setShadow,pickWeather,SK,sun,hemi} from '../graphics/sky.js';
 import * as post from '../graphics/post.js';
@@ -67,7 +67,7 @@ export function selectCar(id){
   const b=buildFor(id);profile.car=id;
   const old=G.car,v=G.vehicle;
   const c=new Car(id,b);if(post.env.tex)c.setEnv(post.env.tex);
-  if(old)old.dispose();
+  if(old){old.group.removeFromParent();RT.oldCar?.dispose();RT.oldCar=old;RT.oldT=6;}
   G.car=c;G.spec=c.spec;G.build=b;scene.add(c.group);
   if(!v){G.vehicle=new Vehicle(c.tune);}
   else{const x=v.p.x-v.m[6]*v.t.cgz,z=v.p.z-v.m[8]*v.t.cgz,yaw=v.yaw,y=v.p.y-v.t.cgh;v.setTune(c.tune);v.nitro=1;v.reset(x,y,z,yaw);}
@@ -299,11 +299,14 @@ function petal(X,Z){
 let shT=0;
 export function draw(dt,mode,cx,cy,cz){
   RT.frame++;
+  if(RT.oldCar&&--RT.oldT<0){RT.oldCar.dispose();RT.oldCar=null;}
   renderer.info.reset();
   post.gpu.poll();if(!(RT.frame%4))post.gpu.begin();
   const s=G.settings;
   post.mirror(G.vehicle.p.x,G.vehicle.p.y,G.vehicle.p.z,RT.city);
   {const all=!!RT.envAll;RT.envAll=false;post.envStep(cx,cy+1.1,cz,all);}
+  const inside=cam.mode>3&&cam.mode<6&&(mode==='drive'||mode==='bench'||mode==='pause');
+  G.car.setCockpit(inside,G.sky.night);if(inside&&!(RT.frame&1))post.rearView(G.car);
   const f=mode==='drive'||mode==='bench'?s.shadowDist*.42:0;
   camera.getWorldDirection(v1);
   if(s.shadow){focusShadow(cx+v1.x*f,cy,cz+v1.z*f);if(s.shadow>2000||!(shT++%2)||RT.shadowNow)renderer.shadowMap.needsUpdate=true;}
@@ -324,7 +327,7 @@ export function applyGraphics(keys){
   if(any('scale','resolution','aa','ao','bloom','volumetric','mirror','dynamic'))post.buildTargets();
   if(any('shadow','shadowDist'))setShadow();
   if(any('treeDist','trees'))floraSettings(s.treeDist,s.trees);
-  if(any('aniso'))eachTexture(t=>{t.anisotropy=s.aniso;t.needsUpdate=true;});
+  if(any('aniso'))setAniso(renderer,s.aniso);
   if(any('grass'))reloadNature();
   volumes();
 }

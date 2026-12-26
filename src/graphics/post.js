@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {rearTex} from '../vehicles/mirror-tex.js';
 import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {renderer,scene,camera,UN,LAYER,O} from './gfx.js';
 import {SUN,LIGHT,SK} from './sky.js';
@@ -127,6 +128,14 @@ export function mirror(X,Y,Z,cityness){
   return true;
 }
 let cubeRT=null,cubeCam=null,pm=null,envA=null,face=0,frame=0;
+let rearRT=null;
+const rc=new THREE.PerspectiveCamera(22,3.2,.3,1400);rc.layers.set(LAYER.CITY);rc.layers.enable(LAYER.GROUND);rc.layers.enable(LAYER.FAR);
+export function rearView(car){
+  if(!rearRT){rearRT=new THREE.WebGLRenderTarget(1024,320,{type:THREE.HalfFloatType,samples:2});rearTex.value=rearRT.texture;}
+  if(car.mirM.map!==rearRT.texture){car.mirM.map=rearRT.texture;car.mirM.needsUpdate=true;}
+  rc.position.set(0,car.box.H*.86,car.box.zR+.2).applyMatrix4(car.group.matrixWorld);rc.up.set(0,1,0);rc.lookAt(mW.set(0,car.box.H*.80,car.box.zR-9).applyMatrix4(car.group.matrixWorld));rc.updateMatrixWorld();
+  const r=UN.uReflOn.value;UN.uReflOn.value=0;renderer.setRenderTarget(rearRT);renderer.clear();renderer.render(scene,rc);UN.uReflOn.value=r;renderer.setRenderTarget(null);
+}
 export const env={tex:null,onReady:null};
 export function buildEnv(){
   cubeRT=new THREE.WebGLCubeRenderTarget(256,{type:HF});cubeCam=new THREE.CubeCamera(.4,1600,cubeRT);cubeCam.coordinateSystem=renderer.coordinateSystem;cubeCam.updateCoordinateSystem();

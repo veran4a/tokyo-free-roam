@@ -77,7 +77,7 @@ export function updateFx(dt,cam,h,vel,petalK,covered,light){
   skid.m.visible=!!G.settings.skid;
   petals.visible=petalK>.01;petals.material.uniforms.uD.value=min(1,petalK*G.settings.particles);petals.material.uniforms.uC.value.copy(cam.position);
   const r=G.weather.rain*G.settings.rain;rain.visible=r>.01;
-  if(rain.visible){const u=rain.material.uniforms;u.uD.value=min(1,r);u.uC.value.copy(cam.position);u.uV.value.copy(vel).multiplyScalar(.55);u.uCov.value+=((covered?26:0)-u.uCov.value)*min(1,dt*6);u.uK.value.copy(light).multiplyScalar(1.1).addScalar(.05);}
+  if(rain.visible){const u=rain.material.uniforms;u.uD.value=min(1,r);u.uC.value.copy(cam.position);u.uV.value.copy(vel).multiplyScalar(.55);u.uCov.value+=((covered?26:0)-u.uCov.value)*min(1,dt*6);u.uK.value.copy(light).multiplyScalar(2.1).addScalar(.13);}
   petals.material.uniforms.uK.value.setRGB(.5,.25,.34).multiplyScalar(.35+light.g*1.1);
 }
 on('rebase',(dx,dz)=>{
