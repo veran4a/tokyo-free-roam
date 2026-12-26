@@ -85,6 +85,15 @@ Deno.test('klavye direksiyonu yumuşak başlar, basılı tutunca kademeli açıl
   }
   near.surf=[];
 });
+Deno.test('en yüksek hızlarda direksiyon cevap verir ama savurmaz',()=>{
+  for(const s of CARS){const top=perf(s).top;for(const k of[top*.8,top*.97]){
+    const a=duz(s,k),y=a.yaw;a.in.throttle=1;a.in.steer=1;run(a,.3);a.in.steer=0;run(a,.8);const d=Math.abs(a.yaw-y)*57.3;
+    const b=duz(s,k),z=b.yaw;b.in.throttle=1;b.in.steer=1;let m=0;run(b,1.5,()=>m=Math.max(m,Math.abs(b.beta)*57.3));const h=Math.abs(b.yaw-z)*57.3;b.in.steer=0;run(b,1.5);
+    console.log(s.id.padEnd(10),f(k,0)+' km/sa','0,3 sn',f(d)+'°','1,5 sn',f(h)+'°','kayma',f(m)+'°');
+    assert(d>1.8&&d<7,s.id+' dokunuş '+f(d));assert(h>10,s.id+' dönmüyor '+f(h));assert(m<14,s.id+' kayıyor '+f(m));assert(Math.abs(b.beta)<.05,s.id+' toparlanmadı');
+  }}
+  near.surf=[];
+});
 Deno.test('drift kolay başlar, açısı sınırlı kalır, ters kırınca yön değiştirir, çabuk toparlanır',()=>{
   for(const s of CARS)for(const islak of[0,.9]){
     const c=duz(s,80,islak);c.in.throttle=1;c.in.steer=1;run(c,.2);c.in.hand=1;let mx=0,t0=0;const w=(t)=>{const b=Math.abs(c.beta)*57.3;mx=Math.max(mx,b);if(!t0&&b>12)t0=1;};

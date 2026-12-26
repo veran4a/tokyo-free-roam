@@ -1,4 +1,4 @@
-import {G,emit} from './state.js';
+import {G,emit,on} from './state.js';
 import {abs,clamp,sign,max} from './math.js';
 
 export const ACTIONS={
@@ -30,7 +30,8 @@ const typing=()=>{const e=document.activeElement;return e&&(e.tagName==='INPUT'&
 addEventListener('keydown',e=>{
   if(capture){e.preventDefault();e.stopImmediatePropagation();const f=capture;capture=null;f(e.code==='Escape'?null:e.code);return;}
   if(typing())return;
-  if(e.code==='Escape'){e.preventDefault();if(!e.repeat)emit('escape');return;}
+  if(e.code==='Escape'){e.preventDefault();if(!e.repeat&&performance.now()-freed>300)emit('escape');return;}
+  if(G.mode==='drive')grab();
   const a=byCode[e.code];
   if(!a||e.ctrlKey||e.metaKey)return;
   if(G.mode==='drive'||G.mode==='photo'||G.mode==='map'&&a==='map')e.preventDefault();
@@ -40,10 +41,25 @@ addEventListener('keyup',e=>{const a=byCode[e.code];if(a)down[a]=0;},true);
 export const clearInput=()=>{for(const k in down)down[k]=0;mouse.drag=false;};
 addEventListener('blur',clearInput);
 const cv=document.querySelector('#view');
-cv.addEventListener('pointerdown',e=>{mouse.drag=true;mouse.button=e.button;mouse.x=e.clientX;mouse.y=e.clientY;cv.setPointerCapture(e.pointerId);emit('canvasdown');});
+let freed=-1e4,asked=-1e4;
+export const locked=()=>document.pointerLockElement===cv;
+export function grab(){
+  const t=performance.now();
+  if(G.mode!=='drive'||!G.settings.mouseLock||locked()||!cv.requestPointerLock||t-asked<350||!document.hasFocus())return;
+  asked=t;
+  try{cv.requestPointerLock()?.catch?.(()=>{});}catch{}
+}
+const release=()=>{if(locked())document.exitPointerLock();};
+on('mode',m=>{cv.style.cursor=m==='drive'&&G.settings.mouseLock?'none':'';if(m==='drive'){asked=-1e4;grab();}else release();});
+document.addEventListener('pointerlockchange',()=>{
+  mouse.drag=false;
+  if(locked()){if(G.mode!=='drive')release();return;}
+  if(G.mode==='drive'&&document.hasFocus()){freed=performance.now();emit('escape');}
+});
+cv.addEventListener('pointerdown',e=>{mouse.drag=true;mouse.button=e.button;mouse.x=e.clientX;mouse.y=e.clientY;if(!locked()){grab();try{cv.setPointerCapture(e.pointerId);}catch{}}emit('canvasdown');});
 cv.addEventListener('pointerup',()=>{mouse.drag=false;});
 cv.addEventListener('pointercancel',()=>{mouse.drag=false;});
-cv.addEventListener('pointermove',e=>{if(!mouse.drag)return;const s=G.settings.invertLook?-1:1;mouse.dx+=(e.clientX-mouse.x);mouse.dy+=(e.clientY-mouse.y)*s;mouse.x=e.clientX;mouse.y=e.clientY;mouse.idle=0;});
+cv.addEventListener('pointermove',e=>{if(!mouse.drag)return;const s=G.settings.invertLook?-1:1;const l=locked();mouse.dx+=l?e.movementX:e.clientX-mouse.x;mouse.dy+=(l?e.movementY:e.clientY-mouse.y)*s;mouse.x=e.clientX;mouse.y=e.clientY;mouse.idle=0;});
 cv.addEventListener('wheel',e=>{e.preventDefault();mouse.wheel+=sign(e.deltaY);},{passive:false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 const dz=v=>{const d=G.settings.deadzone,a=abs(v);return a<d?0:sign(v)*((a-d)/(1-d))**1.35;};

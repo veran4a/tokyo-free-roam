@@ -27,7 +27,7 @@ Tokyo'dan ormana, dağa, kırsala ve sahile kesintisiz uzanan bir serbest sürü
 | U | Göstergeyi gizle | M | Sesi kapat |
 | F5 | Kaydet | Esc | Menü |
 
-Bütün tuşlar ayarlardan değiştirilebilir. Oyun kolu desteklenir. Etrafa bakmak için fareyle sürükle.
+Bütün tuşlar ayarlardan değiştirilebilir. Oyun kolu desteklenir. Etrafa bakmak için fareyle sürükle. Sürüş sırasında fare oyuna kilitlenir, Esc serbest bırakır; bunu Ayarlar → Sürüş bölümünden kapatabilirsin.
 
 ## Bilgisayarında çalıştırma
 

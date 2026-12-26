@@ -184,6 +184,19 @@ export const SENARYO={
     await ev('T.put(game.START[0][2]())');const r=await ev(`(async()=>{const c=G.vehicle;const D=()=>G.car.U.uDent.value.filter(d=>d.w>0).length;const p0=G.vehicle.t.mass;const L=T.layout;const w=L.warp(2*180+60,60);let y=Math.atan2(w[0]-c.p.x,w[1]-c.p.z);game.placeCar({x:c.p.x,z:c.p.z,y:.1,yaw:y});for(let k=0;k<3&&!D();k++){c.v.x=Math.sin(y)*24;c.v.z=Math.cos(y)*24;await T.watch(1.3,()=>{});}const a=D(),s=game.RT.scr;return{a,s};})()`);await shot('ezik');
     log(`ezik ${r.a}, çizik ${r.s.toFixed(2)}`);ok(r.a>0,'hasar oluşmadı');await ev(`go('garage')`);await wait(400);await ev(click('Tamir et'));await wait(100);ok(await ev('G.car.U.uDent.value.every(d=>d.w===0)'),'tamir');await ev(click('Yıka'));
   },
+  async fare({b,ev,ok,log,wait,press}){
+    await b.send('Page.bringToFront');await b.send('Emulation.setFocusEmulationEnabled',{enabled:true});await wait(200);
+    const L='document.pointerLockElement?.id||null',M='document.body.dataset.screen',tik=async(x,y)=>{for(const type of['mousePressed','mouseReleased'])await b.send('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});await wait(400);};
+    ok(await ev(L)===null,'menüde kilitli');
+    const q=await ev(`(()=>{const e=[...document.querySelectorAll('.home button')].find(x=>x.textContent.includes('Devam')||x.textContent.includes('Serbest')).getBoundingClientRect();return[e.x+e.width/2,e.y+e.height/2];})()`);await tik(...q);if(await ev(M)!=='drive'){await ev('drive()');}
+    await press('KeyL');await wait(500);const a=await ev(L);ok(a==='view','sürüşte kilitlenmedi '+a);ok(await ev(`getComputedStyle(document.querySelector('#view')).cursor`)==='none','imleç görünüyor');
+    await tik(400,300);ok(await ev(M)==='drive'&&await ev(L)==='view','tıklama sürüşü bozdu');
+    await press('Tab');await wait(300);ok(await ev(M)==='map'&&await ev(L)===null,'haritada fare serbest değil');await press('Tab');await wait(500);ok(await ev(L)==='view','haritadan dönünce kilitlenmedi');
+    await ev('document.exitPointerLock();1');await wait(400);ok(await ev(M)==='pause','kilit bırakılınca menü açılmadı '+await ev(M));ok(await ev(L)===null,'menüde kilitli kaldı');
+    await ev('back();1');await wait(300);await press('KeyL');await wait(600);ok(await ev(L)==='view','menüden dönünce kilitlenmedi');
+    await press('Escape');await wait(500);ok(await ev(M)==='pause','Esc menüyü açmadı '+await ev(M));
+    await ev('G.settings.mouseLock=false;drive();1');await press('KeyL');await wait(400);ok(await ev(L)===null,'ayar kapalıyken kilitlendi');await ev('G.settings.mouseLock=true;1');log('kilit, harita, Esc, geri dönüş ve ayar çalışıyor');
+  },
   async oyunkolu({ev,ok,log,wait}){
     await ev(`window.GP={id:'Sanal kol',connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[GP];window.PB=async(k,ms=90)=>{GP.buttons[k]={pressed:true,value:1};await T.wait(ms);GP.buttons[k]={pressed:false,value:0};await T.wait(ms);};1`);
     await wait(200);await ev(`(async()=>{document.querySelector('.home [data-first]').focus();await PB(13);})()`);const f=await ev('document.activeElement.textContent');ok(f==='Serbest Sürüş','yön tuşu '+f);await ev('PB(0)');await wait(300);ok(await ev('document.body.dataset.screen')==='setup','A tuşu');await ev('PB(1)');await wait(300);ok(await ev('document.body.dataset.screen')==='home','B tuşu');

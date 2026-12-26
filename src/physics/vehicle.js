@@ -79,17 +79,17 @@ export class Vehicle{
     this.thr+=(thr-this.thr)*min(1,dt*(thr>this.thr?11:16));
     this.brk+=(brk-this.brk)*min(1,dt*15);
     this.hand=i.hand;
-    const tgt=clamp(i.steer,-1,1),cur=this.steerIn,slow=1/(1+sp*.011*A.steer);
+    const tgt=clamp(i.steer,-1,1),cur=this.steerIn,slow=1/(1+sp*.011*A.steer),fast=sstep(44,84,sp);
     if(i.analog)this.steerIn+=(tgt-cur)*min(1,dt*lerp(16,9,clamp(sp/60,0,1)));
     else{
-      const back=abs(tgt)<.01||sign(tgt)!==sign(cur)&&abs(cur)>.02,rate=back?4.6+sp*.03:(2.75*slow+.32)*A.sens*(this.hand||this.drift>.2?1.6:1);
+      const back=abs(tgt)<.01||sign(tgt)!==sign(cur)&&abs(cur)>.02,rate=back?4.6+sp*.03:(2.75*slow+.32+1.0*fast)*A.sens*(this.hand||this.drift>.2?1.6:1);
       this.steerIn+=clamp(tgt-cur,-rate*dt,rate*dt);
     }
     this.steerT=abs(this.steerIn)>.85?min(1.6,this.steerT+dt):max(0,this.steerT-dt*4);
     const s=this.steerIn,shaped=s*lerp(abs(s),1,i.analog?.55:.45);
     const mu=(t.muF+t.muR)/2*this.gripNow,v2=max(vf*vf,1),df=(t.clf+t.clr)*v2*.6/t.mass;
     const need=Math.atan(this.L*mu*(GV+df)*.98/v2)+.085*lerp(1,.62,clamp(sp/85,0,1))*lerp(1.35,1,A.steer);
-    const calm=i.analog||this.hand||this.drift>.1?1:lerp(1,lerp(.70,.96,sstep(.35,1.5,this.steerT)),A.steer*sstep(5,12,sp));
+    const calm=i.analog||this.hand||this.drift>.1?1:lerp(1,lerp(lerp(.70,.92,fast),lerp(.96,1,fast),sstep(.35,1.5,this.steerT)),A.steer*sstep(5,12,sp));
     const lim=min(t.steer,need*lerp(1,A.sens,.55)*calm);
     let st=shaped*lim*(this.hand&&sp>4?1.25:1);
     const beta=this.beta,db=abs(beta)>.05?beta-sign(beta)*.05:0;
