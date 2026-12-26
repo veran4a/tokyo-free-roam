@@ -27,10 +27,11 @@ export const SENARYO={
     await b.key('keyDown','KeyW');await wait(3000);const a=await ev('T.kmh()');ok(a>90,'3 sn sonunda hız '+a);
     for(let k=0;k<60&&await ev('T.kmh()')<250;k++)await wait(100);
     const v0=await ev('T.kmh()');await shot('hizli');
-    await ev(`window.Y0=G.vehicle.yaw;window.mb=0;window.mk=0;T.watch(1.6,()=>{mb=Math.max(mb,Math.abs(G.vehicle.beta));mk=Math.max(mk,Math.abs(G.vehicle.yaw-Y0));});1`);
+    await ev(`(()=>{const c=G.vehicle,v=c.speed,g=c.gear,om=c.wheels.map(w=>w.om);game.placeCar(T.deck(-900),true);c.v.x=Math.sin(c.yaw)*v;c.v.z=Math.cos(c.yaw)*v;c.gear=g;c.wheels.forEach((w,i)=>w.om=om[i]);})()`);
+    await ev(`window.Y0=G.vehicle.yaw;window.mb=0;window.mk=0;window.carp='';window.tt=0;T.watch(1.6,ms=>{tt+=ms;if(!carp&&G.vehicle.hitCool>0)carp=(tt/1000).toFixed(2)+' sn, o ana kadar yön '+(mk*57.3).toFixed(1)+'°';mb=Math.max(mb,Math.abs(G.vehicle.beta));mk=Math.max(mk,Math.abs(G.vehicle.yaw-Y0));});1`);
     await press('KeyA',90);await wait(1650);
-    const t=await ev('[mk*57.3,mb*57.3,T.kmh()]');log(`250 km/sa kısa dokunuş: yön ${t[0].toFixed(1)}°, kayma ${t[1].toFixed(1)}°`);
-    ok(v0>200,'yüksek hıza ulaşılmadı '+v0);ok(t[0]<6&&t[1]<4,'kısa dokunuşta savruldu');
+    const t=await ev('[mk*57.3,mb*57.3,T.kmh()]');const carp=await ev('carp');if(carp)log('duvara çarptı: '+carp);log(`250 km/sa kısa dokunuş: yön ${t[0].toFixed(1)}°, kayma ${t[1].toFixed(1)}°`);
+    ok(v0>200&&t[2]>200,'yüksek hıza ulaşılmadı '+v0);ok(!carp,'ölçüm sırasında duvara çarptı');ok(t[0]<6&&t[1]<4,'kısa dokunuşta savruldu');
     await b.key('keyUp','KeyW');const s=await ev('[G.vehicle.p.x,G.vehicle.p.z,T.kmh()]');await b.key('keyDown','KeyS');
     for(let k=0;k<120&&await ev('T.kmh()')>3;k++)await wait(60);await b.key('keyUp','KeyS');
     const e=await ev('[G.vehicle.p.x,G.vehicle.p.z]'),d=Math.hypot(e[0]-s[0],e[1]-s[1]);log(`${s[2].toFixed(0)} km/sa'ten duruş ${d.toFixed(0)} m`);ok(d<360,'fren mesafesi '+d);

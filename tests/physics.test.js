@@ -71,3 +71,26 @@ Deno.test('kare hızından bağımsızlık',()=>{
   const go=fps=>{const c=new Vehicle(derive(CARS[4]));put(c,0,20,0);c.in.throttle=1;c.in.steer=.4;let acc=0;for(let k=0;k<fps*2;k++){acc+=1/fps;while(acc>=STEP-1e-9){c.step(STEP);acc-=STEP;}}return c.p;};
   const a=go(30),b=go(240);const d=Math.hypot(a.x-b.x,a.z-b.z);console.log('30/240 FPS konum farkı',f(d,3)+'m');assert(d<.25,'fark '+d);
 });
+const duz=(s,kmh,islak=0)=>{
+  near.col=[];near.surf=[{x0:-1e6,x1:1e6,z0:-1e6,z1:1e6,F:{ox:0,oz:0,c:1,s:0},t:'r',a:-1e7,len:1,H:2}];
+  const c=new Vehicle(derive(s)),v=kmh/3.6;c.wetness=islak;c.reset(0,2,-9000,.3);c.v.x=Math.sin(.3)*v;c.v.z=Math.cos(.3)*v;for(const w of c.wheels)w.om=v/w.R;
+  let g=1;while(g<c.t.gears.length&&v/c.wheels[2].R*c.t.gears[g-1]*c.t.final*9.55>c.t.redline*.7)g++;c.gear=g;c.in.throttle=.3;run(c,.3);assert(c.contacts===4,s.id+' zeminde değil');return c;
+};
+Deno.test('klavye direksiyonu yumuşak başlar, basılı tutunca kademeli açılır',()=>{
+  for(const s of CARS)for(const k of[70,160]){
+    const a=duz(s,k),y=a.yaw;a.in.steer=1;run(a,.3);a.in.steer=0;run(a,.8);const dokunus=Math.abs(a.yaw-y)*57.3;
+    const b=duz(s,k),z=b.yaw;b.in.steer=1;run(b,1.5);const basili=Math.abs(b.yaw-z)*57.3;
+    if(k===70)console.log(s.id.padEnd(10),'0,3 sn dokunuş',f(dokunus)+'°','1,5 sn basılı',f(basili)+'°');
+    assert(dokunus>1&&dokunus<6,s.id+' '+k+' dokunuş '+f(dokunus));assert(basili>12,s.id+' '+k+' dönmüyor '+f(basili));assert(Math.abs(b.beta)<.26,s.id+' '+k+' kayıyor');
+  }
+  near.surf=[];
+});
+Deno.test('drift kolay başlar, açısı sınırlı kalır, ters kırınca yön değiştirir, çabuk toparlanır',()=>{
+  for(const s of CARS)for(const islak of[0,.9]){
+    const c=duz(s,80,islak);c.in.throttle=1;c.in.steer=1;run(c,.2);c.in.hand=1;let mx=0,t0=0;const w=(t)=>{const b=Math.abs(c.beta)*57.3;mx=Math.max(mx,b);if(!t0&&b>12)t0=1;};
+    run(c,.3,w);c.in.hand=0;run(c,1.5,w);const a=c.beta*57.3;c.in.steer=-1;run(c,1.2,w);const b=c.beta*57.3;c.in.steer=0;c.in.throttle=.3;run(c,1.2);const son=Math.abs(c.beta)*57.3;
+    console.log(s.id.padEnd(10),islak?'ıslak':'kuru ','drift',f(a)+'°','ters',f(b)+'°','en büyük',f(mx)+'°','toparlanma sonrası',f(son)+'°');
+    assert(Math.abs(a)>18&&Math.abs(a)<50,s.id+' açı '+f(a));assert(a*b<0&&Math.abs(b)>12,s.id+' yön değiştirmedi '+f(b));assert(mx<60,s.id+' savruldu '+f(mx));assert(son<8,s.id+' toparlanmadı '+f(son));
+  }
+  near.surf=[];
+});

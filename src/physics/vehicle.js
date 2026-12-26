@@ -45,7 +45,7 @@ export class Vehicle{
     this.p.x=x+sin(yaw)*t.cgz;this.p.y=y+t.cgh+.02;this.p.z=z+cos(yaw)*t.cgz;
     for(const o of[this.v,this.w])o.x=o.y=o.z=0;
     for(const w of this.wheels){w.L=w.pL=t.bump;w.om=0;w.contact=true;w.wasContact=true;w.heat=0;w.Fx=w.Fy=0;w.N=t.mass*GV/4;}
-    Object.assign(this,{gear:1,rpm:t.idle,shiftT:0,boost:0,steerIn:0,st:0,rev:false,air:0,airMax:0,beta:0,speed:0,vf:0,vl:0,ax:0,al:0,drift:0,driftDir:0,limiter:0,nosOn:false,thr:0,brk:0,hand:0,flip:0,stuck:0,contacts:4,engineOn:true,wet:0,surface:0,slide:0,grav:0,road:null,hitCool:0,absOn:0,tcsOn:0,espOn:0,cut:0,backfire:0,lastThr:0,sub:0,tunnel:false,gripNow:1,axle:0,broken:false});
+    Object.assign(this,{gear:1,rpm:t.idle,shiftT:0,boost:0,steerIn:0,steerT:0,st:0,rev:false,air:0,airMax:0,beta:0,speed:0,vf:0,vl:0,ax:0,al:0,drift:0,driftDir:0,limiter:0,nosOn:false,thr:0,brk:0,hand:0,flip:0,stuck:0,contacts:4,engineOn:true,wet:0,surface:0,slide:0,grav:0,road:null,hitCool:0,absOn:0,tcsOn:0,espOn:0,cut:0,backfire:0,lastThr:0,sub:0,tunnel:false,gripNow:1,axle:0,broken:false});
     this.mat();this.save();
   }
   save(){Object.assign(this.pp,this.p);Object.assign(this.pq,this.q);for(const w of this.wheels){w.pL=w.L;w.pAng=w.ang;}}
@@ -82,13 +82,15 @@ export class Vehicle{
     const tgt=clamp(i.steer,-1,1),cur=this.steerIn,slow=1/(1+sp*.011*A.steer);
     if(i.analog)this.steerIn+=(tgt-cur)*min(1,dt*lerp(16,9,clamp(sp/60,0,1)));
     else{
-      const back=abs(tgt)<.01||sign(tgt)!==sign(cur)&&abs(cur)>.02,rate=(back?4.6+sp*.03:3.7*slow+.35)*lerp(1,A.sens,.5);
+      const back=abs(tgt)<.01||sign(tgt)!==sign(cur)&&abs(cur)>.02,rate=back?4.6+sp*.03:(2.75*slow+.32)*A.sens*(this.hand||this.drift>.2?1.6:1);
       this.steerIn+=clamp(tgt-cur,-rate*dt,rate*dt);
     }
+    this.steerT=abs(this.steerIn)>.85?min(1.6,this.steerT+dt):max(0,this.steerT-dt*4);
     const s=this.steerIn,shaped=s*lerp(abs(s),1,i.analog?.55:.45);
     const mu=(t.muF+t.muR)/2*this.gripNow,v2=max(vf*vf,1),df=(t.clf+t.clr)*v2*.6/t.mass;
     const need=Math.atan(this.L*mu*(GV+df)*.98/v2)+.085*lerp(1,.62,clamp(sp/85,0,1))*lerp(1.35,1,A.steer);
-    const lim=min(t.steer,need*lerp(1,A.sens,.55));
+    const calm=i.analog||this.hand||this.drift>.1?1:lerp(1,lerp(.70,.96,sstep(.35,1.5,this.steerT)),A.steer*sstep(5,12,sp));
+    const lim=min(t.steer,need*lerp(1,A.sens,.55)*calm);
     let st=shaped*lim*(this.hand&&sp>4?1.25:1);
     const beta=this.beta,db=abs(beta)>.05?beta-sign(beta)*.05:0;
     if(vf>5&&this.contacts>1){
@@ -255,9 +257,9 @@ export class Vehicle{
     if(cont>=2){
       const sp=abs(ofx),ref=clamp(ofx*this.st/(this.L*(1+sp*sp*.0011)),-(t.muF*this.gripNow*GV*1.05)/max(sp,4),(t.muF*this.gripNow*GV*1.05)/max(sp,4));
       if(drifting>.05&&ofx>4){
-        const want=this.driftDir*lerp(.14,.56,clamp(this.in.steer*this.driftDir*.5+.5,0,1))*(this.hand?1.15:1)*lerp(.75,1.08,this.thr)*clamp(1.15-sp/120,.45,1);
-        const err=this.beta+want,ay=(this.al||0)/max(sp,7),target=clamp(ay+err*3.1,-2.3,2.3);
-        My+=clamp((target-yr)*5.2,-9,9)*this.Iy*drifting*A.drift;
+        const q=clamp(this.in.steer*this.driftDir,-1,1),want=this.driftDir*(q>0?lerp(.24*this.thr,.56,q):lerp(.24*this.thr,-.30,-q))*(this.hand?1.1:1)*lerp(.8,1.05,this.thr)*clamp(1.15-sp/120,.45,1);
+        const err=this.beta+want,ay=(this.al||0)/max(sp,7),target=clamp(ay+err*4.2,-2.5,2.5);
+        My+=clamp((target-yr)*7,-13,13)*this.Iy*drifting*A.drift;
       }else if(A.esp&&ofx>6&&!this.hand){
         const over=(yr-ref)*sign(ref||yr),b=abs(this.beta);
         if(b>.09||abs(yr-ref)>.32){const k=clamp((b-.07)*6,0,1);My+=clamp((ref-yr)*4.4,-6,6)*this.Iy*max(k,.35);this.espOn=1;}
@@ -306,12 +308,12 @@ export class Vehicle{
     if(cont<2){this.drift=max(0,this.drift-dt*.8);return this.drift;}
     let want=0;
     if(this.vf>6){
-      if(this.hand&&abs(this.steerIn)>.18){if(this.drift<.15)this.driftDir=sign(this.steerIn);want=1;}
-      else if(this.drift>.02&&b>.10&&(this.thr>.22||abs(s)>.3)&&this.brk<.5)want=clamp((b-.06)*7,0,1)*clamp(.35+this.thr,0,1)*(abs(s)<.15&&this.thr<.6?.15:1);
+      if(this.hand&&(abs(s)>.2||abs(this.steerIn)>.18)){if(this.drift<.15)this.driftDir=sign(abs(s)>.2?s:this.steerIn);want=1;}
+      else if(this.drift>.02&&b>.10&&(this.thr>.22||abs(s)>.3)&&this.brk<.5)want=clamp((b-.06)*7,0,1)*clamp(.35+this.thr,0,1)*(abs(s)<.15&&this.thr<.6?0:1);
       else if(this.t.front<.5&&this.thr>.8&&b>.15&&abs(s)>.25&&this.t.drift){this.driftDir=-sign(this.beta);want=.9;}
     }
     if(this.drift>.1&&b>.12&&sign(-this.beta)!==this.driftDir)this.driftDir=-sign(this.beta);
-    this.drift+=(want-this.drift)*min(1,dt*(want>this.drift?7:2.3));
+    this.drift+=(want-this.drift)*min(1,dt*(want>this.drift?10:2.8));
     return this.drift<.01?0:this.drift;
   }
   bodyContacts(dt){

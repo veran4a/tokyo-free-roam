@@ -60,7 +60,7 @@ const TABS={
   Sürüş:()=>[
     aidStep(),tog('ABS','abs','Frende tekerin kilitlenmesini önler.'),tog('Çekiş kontrolü (TCS)','tcs'),tog('Denge kontrolü (ESP)','esp'),
     slider('Direksiyon yardımı',0,1,.05,()=>s().steerAssist,v=>{s().steerAssist=v;},pct,{note:'Yüksek hızda direksiyon açısını lastiğin taşıyabileceği kadar tutar.'}),
-    slider('Drift yardımı',0,1,.05,()=>s().driftAssist,v=>{s().driftAssist=v;},pct),slider('Direksiyon hassasiyeti',.5,1.6,.05,()=>s().steerSens,v=>{s().steerSens=v;},pct),
+    slider('Drift yardımı',0,1,.05,()=>s().driftAssist,v=>{s().driftAssist=v;},pct),slider('Direksiyon hassasiyeti',.5,1.6,.05,()=>s().steerSens,v=>{s().steerSens=v;},pct,{note:'Düşük değer daha yumuşak, yüksek değer daha sert döndürür.'}),
     toggle('Manuel vites',()=>s().manual,v=>{s().manual=v;}),tog('Görsel hasar ve kir','damage','Sürüşü etkilemez.',()=>emit('damage')),
     H('Kamera'),slider('Görüş açısı',45,85,1,()=>s().fov,v=>{s().fov=v;},v=>v+'°'),slider('Kamera sarsıntısı',0,1.5,.1,()=>s().shake,v=>{s().shake=v;},pct),tog('Dikey bakışı ters çevir','invertLook')
   ],
