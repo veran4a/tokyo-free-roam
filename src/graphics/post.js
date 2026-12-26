@@ -65,12 +65,12 @@ gl_FragColor=vec4(s/w,1.);}`);
 
 const grade={contrast:1,saturation:1,temperature:0,exposure:0,vignette:1};
 export const photoGrade=grade;
-const finM=mat({t:{value:null},tB:{value:null},uB:{value:0},uTm:{value:0},uA:{value:1},uE:{value:1},uBl:{value:.05},uG:{value:new THREE.Vector4(1,1,0,1)},uDr:{value:0},uNoise:UN.uNoise},
-`varying vec2 vU;uniform sampler2D t;uniform sampler2D tB;uniform float uB;uniform float uTm;uniform float uA;uniform float uE;uniform float uBl;uniform vec4 uG;uniform float uDr;uniform sampler2D uNoise;
+const finM=mat({t:{value:null},tB:{value:null},uB:{value:0},uTm:{value:0},uA:{value:1},uE:{value:1},uBl:{value:.05},uG:{value:new THREE.Vector4(1,1,0,1)},uDr:{value:0},uDz:{value:0},tD:{value:null},uNoise:UN.uNoise},
+`varying vec2 vU;uniform sampler2D t;uniform sampler2D tB;uniform float uB;uniform float uTm;uniform float uA;uniform float uE;uniform float uBl;uniform vec4 uG;uniform float uDr;uniform float uDz;uniform sampler2D tD;uniform sampler2D uNoise;
 float n(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec3 aces(vec3 v){const mat3 A=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);v=A*v;v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.4329510)+.238081);return clamp(B*v,0.,1.);}
 vec2 drops(vec2 p,float s,float k){vec2 q=p*vec2(uA,1.)*s;vec2 id=floor(q);vec2 f=fract(q)-.5;float h=n(id+k);float life=fract(uTm/7.*(1.+floor(h*3.))+h*7.);if(h>uDr*.62)return vec2(0.);vec2 c=(vec2(n(id+k+3.1),n(id+k+7.7))-.5)*.55;c.y-=life*life*.16;vec2 e=f-c;e.y*=.82;float r=.09+.15*fract(h*31.);float m=smoothstep(r,r*.55,length(e))*smoothstep(0.,.08,life)*smoothstep(1.,.72,life);return e*m*(1.1/s)*3.2;}
-void main(){vec2 uv=vU;if(uDr>.01)uv-=drops(vU,13.,0.)+drops(vU+.37,24.,19.)*.8;vec2 d=uv-vec2(.5,.52);float r=length(d*vec2(uA,1.));float j=n(uv*917.+uTm);vec3 c=vec3(0.);
+void main(){vec2 uv=vU;if(uDr>.01&&texture2D(tD,vU).r>uDz)uv-=drops(vU,13.,0.)+drops(vU+.37,24.,19.)*.8;vec2 d=uv-vec2(.5,.52);float r=length(d*vec2(uA,1.));float j=n(uv*917.+uTm);vec3 c=vec3(0.);
 if(uB>.001){float k=uB*smoothstep(.16,.95,r);for(int i=0;i<14;i++){float q=(float(i)+j)/14.;c+=texture2D(t,uv-d*k*q).rgb;}c/=14.;}else c=texture2D(t,uv).rgb;
 c+=texture2D(tB,uv).rgb*uBl;
 c*=uE;c*=mix(vec3(1.),vec3(1.10,1.,.86),max(uG.z,0.));c*=mix(vec3(1.),vec3(.86,.98,1.14),max(-uG.z,0.));
@@ -203,7 +203,7 @@ export function render({blur=0,dofOn=0,focus=6,aperture=0,time=0,target=null,atm
     for(let k=n-2;k>=0;k--){upM.uniforms.t.value=last.texture;upM.uniforms.t2.value=mips[k].texture;upM.uniforms.uT.value.set(1/last.width,1/last.height);upM.uniforms.uW.value=.82;pass(upM,mips.up[k]);last=mips.up[k];}
     f.tB.value=last.texture;f.uBl.value=.20*s.bloom*(1-.45*(1-night));
   }else{f.tB.value=null;f.uBl.value=0;}
-  f.t.value=src.texture;f.uB.value=blur*s.motion;f.uTm.value=time%7;f.uDr.value=drops;f.uA.value=camera.aspect;f.uE.value=SK.exposure*2**grade.exposure;f.uG.value.set(grade.contrast,grade.saturation,grade.temperature,grade.vignette);
+  f.t.value=src.texture;f.uB.value=blur*s.motion;f.uTm.value=time%7;f.uDr.value=drops;f.tD.value=rt.depthTexture;f.uDz.value=camera.near<.06?1-camera.near/1.05:0;f.uA.value=camera.aspect;f.uE.value=SK.exposure*2**grade.exposure;f.uG.value.set(grade.contrast,grade.saturation,grade.temperature,grade.vignette);
   if(ldr){
     pass(finM,ldr);
     if(s.aa==='fxaa'){fxaaM.uniforms.tDiffuse.value=ldr.texture;fxaaM.uniforms.resolution.value.set(1/W,1/H);pass(fxaaM,target);}

@@ -15,7 +15,7 @@ let view={x:0,z:0,k:.3,w:0,h:0},goal=null,sel=null,open=false,raf=0,drag=null,ho
 export function buildMap(){
   const cv=el('canvas.world',{tabindex:0,'aria-label':'Dünya haritası'}),c=cv.getContext('2d'),card=el('div.card'),list=el('div.places'),e=el('section.mapv',cv,el('aside',header('Dünya Haritası'),list),card,el('div.zoom',btn('',()=>zoom(1.5),{cls:'b.icon',icon:'plus',aria:'Yakınlaştır'}),btn('',()=>zoom(1/1.5),{cls:'b.icon',icon:'minus',aria:'Uzaklaştır'}),btn('',()=>center(),{cls:'b.icon',icon:'target',aria:'Aracıma dön'})),el('div.legend',[['#ffb23e','Otoyol'],['#5a5064','Cadde'],['#7fd08a','Orman'],['#e6b36a','Dağ'],['#69c6ee','Sahil'],['#d6d98a','Köy'],['#b98d62','Toprak']].map(([q,t])=>el('span',el('i',{style:'background:'+q}),t))));
   const kn=p=>G.discovered.has(p.area);
-  const zoom=(f,sx=view.w/2,sy=view.h/2)=>{const g=goal||{...view},[wx,wz]=toWorld({...view},sx,sy),k=clamp(g.k*f,.035*D,3*D),n={k};n.x=wx+(sx-view.w/2)/k;n.z=wz+(sy-view.h/2)/k;goal=n;};
+  const zoom=(f,sx=view.w/2,sy=view.h/2)=>{const g=goal||{...view},[wx,wz]=toWorld({...view},sx,sy),k=clamp(g.k*f,Math.max(.085*D,view.w/17000),3*D),n={k};n.x=wx+(sx-view.w/2)/k;n.z=wz+(sy-view.h/2)/k;goal=n;};
   const center=()=>{const v=G.vehicle.p;goal={x:v.x,z:v.z,k:max(view.k,.3*D)};};
   const size=()=>{D=min(2,devicePixelRatio||1);view.w=cv.width=cv.clientWidth*D;view.h=cv.height=cv.clientHeight*D;};
   const near=(sx,sy)=>{let b=null,bd=(15*D)**2;for(const p of PLACES){const [a,q]=toScreen(view,p.x,p.z),d=(a-sx)**2+(q-sy)**2;if(d<bd){bd=d;b={place:p,x:p.x,z:p.z,y:p.y,name:p.name};}}G.marks.forEach((m,i)=>{const [a,q]=toScreen(view,m.x,m.z),d=(a-sx)**2+(q-9*D-sy)**2;if(d<bd){bd=d;b={mark:i,x:m.x,z:m.z,name:m.name};}});return b;};
@@ -34,7 +34,7 @@ export function buildMap(){
     if(!open)return;raf=requestAnimationFrame(draw);
     if(cv.clientWidth*D!==view.w)size();
     if(goal){const q=.2;view.k*=(goal.k/view.k)**q;view.x+=(goal.x-view.x)*q;view.z+=(goal.z-view.z)*q;if(Math.abs(goal.k/view.k-1)<.002&&hypot(goal.x-view.x,goal.z-view.z)*view.k<.4)goal=null;}
-    view.x=clamp(view.x,-9000,9000);view.z=clamp(view.z,-12000,6600);
+    view.x=clamp(view.x,-8000,8000);view.z=clamp(view.z,-12000,6300);
     const v=G.vehicle;drawMap(c,{...view,big:true,dpr:D,route:gps.route,player:v.p});
     c.textAlign='center';c.textBaseline='middle';
     if(view.k<.9*D)for(const [t,x,z] of LABELS){const [a,b]=toScreen(view,x,z);c.font=`600 ${15*D}px ${F}`;c.letterSpacing=3*D+'px';c.lineWidth=4*D;c.strokeStyle='rgba(21,18,26,.75)';c.strokeText(t,a,b);c.fillStyle='#f1ecf2';c.fillText(t,a,b);c.letterSpacing='0px';}

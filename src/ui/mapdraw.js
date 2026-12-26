@@ -13,7 +13,7 @@ for(const r of ROADS){
   const seg=(A,out)=>{const q=new Path2D();let on=false,any=false;for(let i=0;i<r.n;i++){if(A[i]){on?q.lineTo(r.X[i],r.Z[i]):q.moveTo(r.X[i],r.Z[i]);on=true;any=true;}else on=false;}if(any)out.push([r,q]);};
   if(r.kind!=='pad'){seg(r.TN,tun);seg(r.BR,br);}
 }
-const sea=new Path2D();sea.moveTo(-9000,14000);for(let x=-9000;x<=11000;x+=60)sea.lineTo(x,shoreZ(x));sea.lineTo(11000,14000);sea.closePath();
+const sea=new Path2D();sea.moveTo(-20000,16000);for(let x=-20000;x<=20000;x+=60)sea.lineTo(x,shoreZ(x));sea.lineTo(20000,16000);sea.closePath();
 const river=new Path2D();{const P=RIVER.X?RIVER:null;if(P)for(let i=0;i<P.n;i+=2)i?river.lineTo(P.X[i],P.Z[i]):river.moveTo(P.X[i],P.Z[i]);}
 const ORDER=[...ROADS].sort((a,b)=>(a.kind==='highway')-(b.kind==='highway')||(b.kind==='dirt')-(a.kind==='dirt'));
 let relief=null;
@@ -29,7 +29,7 @@ export function buildRelief(){
         const X=RX0+(i+.5)*RS,Z=RZ0+(j+.5)*RS,y=baseHeight(X,Z);row[i]=y;
         const f=forestMask(X,Z),k=countryMask(X,Z),sh=clamp(((i?row[i-1]:y)-y)*.03+(prev?(prev[i]-y)*.045:0),-.5,.5),hh=clamp(y/260,0,1);
         let r=lerp(33,24,f),g=lerp(40,42,f),b=lerp(38,36,f);r=lerp(r,44,k*.7);g=lerp(g,50,k*.7);b=lerp(b,38,k*.7);r=lerp(r,78,hh*.8);g=lerp(g,74,hh*.8);b=lerp(b,82,hh*.8);
-        const e=1+sh*1.3,o=(j*w+i)*4;im.data[o]=r*e;im.data[o+1]=g*e;im.data[o+2]=b*e;im.data[o+3]=255*clamp((Z-(CITY_EDGE+gg(X-ff(Z))))/60+.5,0,1);
+        const e=1+sh*1.3,o=(j*w+i)*4;im.data[o]=r*e;im.data[o+1]=g*e;im.data[o+2]=b*e;im.data[o+3]=255*clamp((Z-(CITY_EDGE+gg(X-ff(Z))))/60+.5,0,1)*clamp(min(i,w-1-i)/22,0,1);
       }
       prev=row;j++;
     }
@@ -60,6 +60,7 @@ export function drawMap(c,o){
   c.lineCap='round';c.lineJoin='round';
   const reach=max(hypot(cx,cy),hypot(w-cx,cy),hypot(cx,h-cy),hypot(w-cx,h-cy))/k;
   if(z+reach>CITY_EDGE-100){
+    c.fillStyle='#1f2b27';c.fillRect(-20000,RZ0+230,40000,13000);
     if(relief){c.imageSmoothingEnabled=true;c.drawImage(relief,RX0,RZ0,RX1-RX0,RZ1-RZ0);}
     c.fillStyle=COL.water;c.fill(sea);c.beginPath();c.arc(LAKE.x,LAKE.z,LAKE.r,0,7);c.fill();
     c.strokeStyle=COL.water;c.lineWidth=max(11,1.5*px);c.stroke(river);

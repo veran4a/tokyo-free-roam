@@ -140,7 +140,7 @@ float k=smoothstep(1.5,7.,position.y);transformed.x+=sin(uTime*1.3+ip.x+position
     const m=fx(new THREE.MeshStandardMaterial({roughness:.95,envMapIntensity:.4}),key,{
       '#include <map_fragment>':`${far?'{vec2 q=abs(vWP.xz-uCam.xz);if(max(q.x,q.y)<uHole)discard;}':''}
 {vec2 p=WXZ;float n1=texture2D(uNoise,p*.0061).r,n2=texture2D(uNoise,p*.031).g,n3=texture2D(uNoise,p*.0017).b;
-vec3 g=texture2D(tGrass,p*.29).rgb*.55+texture2D(tGrass,p*.061).rgb*.75;g*=mix(vec3(1.05,1.,.72),vec3(.8,1.02,.72),n1)*mix(.75,1.35,n3)*1.5;
+vec3 g=texture2D(tGrass,p*.29).rgb*.55+texture2D(tGrass,p*.061).rgb*.75;g*=mix(vec3(1.05,1.,.72),vec3(.8,1.02,.72),n1)*mix(.75,1.30,n3)*1.32;g=mix(vec3(dot(g,vec3(.3,.6,.1))),g,.70);
 vec3 lt=mix(vec3(.105,.075,.04),vec3(.055,.07,.03),n2)*mix(.7,1.4,texture2D(tRock,p*.21).r);
 vec3 V=abs(vWN);vec3 rk=(texture2D(tRock,vWP.xy*.071).rgb*V.z+texture2D(tRock,vWP.zy*.071).rgb*V.x+texture2D(tRock,p*.071).rgb*V.y)/(V.x+V.y+V.z);rk*=vec3(.42,.40,.37)*mix(.55,1.25,n2);
 vec3 sd=vec3(.56,.47,.33)*mix(.8,1.1,texture2D(tRock,p*.5).r);
@@ -189,7 +189,7 @@ diffuseColor.rgb=mix(vec3(.03,.15,.15),diffuseColor.rgb,smoothstep(-10.,120.,sh)
   M.rock=inst(fx(new THREE.MeshStandardMaterial({map:T.conc,normalMap:T.concN,color:0x8a857c,roughness:.94,envMapIntensity:.35,vertexColors:true}),'rock',{'#include <color_fragment>':'#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb*.62,vec3(.06,.085,.03),smoothstep(.55,.95,normalize(vWN).y)*smoothstep(.4,.65,texture2D(uNoise,WXZ*.07).r));'}),0);
   M.tuft=inst(foliage('tuft',T.tuft,0,{alphaTest:.35}),0);
   const tuftPatch=M.tuft.onBeforeCompile;
-  M.tuft.onBeforeCompile=s=>{tuftPatch(s);s.vertexShader=s.vertexShader.replace('transformed=p+aI.xyz;}','p*=smoothstep(uFade,uFade*.72,distance((modelMatrix*vec4(aI.xyz,1.)).xz,cameraPosition.xz));p.xz+=vec2(sin(uTime*1.8+aI.x*.6),cos(uTime*1.5+aI.z*.6))*(.05+uWind*.22)*position.y*aI.w;transformed=p+aI.xyz;}').replace('attribute vec4 aI;','uniform float uFade;attribute vec4 aI;');s.uniforms.uFade=M.tuft.fade;};
+  M.tuft.onBeforeCompile=s=>{tuftPatch(s);s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.74);\n#include <alphatest_fragment>');s.vertexShader=s.vertexShader.replace('transformed=p+aI.xyz;}','p*=smoothstep(uFade,uFade*.72,distance((modelMatrix*vec4(aI.xyz,1.)).xz,cameraPosition.xz));p.xz+=vec2(sin(uTime*1.8+aI.x*.6),cos(uTime*1.5+aI.z*.6))*(.05+uWind*.22)*position.y*aI.w;transformed=p+aI.xyz;}').replace('attribute vec4 aI;','uniform float uFade;attribute vec4 aI;');s.uniforms.uFade=M.tuft.fade;};
   M.tuft.fade={value:70};
   const depth=(key,map,sway)=>{const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map,alphaTest:.4,side:THREE.DoubleSide});m.customProgramCacheKey=()=>'d'+key;m.onBeforeCompile=s=>{s.uniforms.uTime=UN.uTime;s.uniforms.uWind=UN.uWind;s.vertexShader='uniform float uTime;uniform float uWind;'+GL_INST+s.vertexShader.replace('#include <begin_vertex>',instBegin(sway));};return m;};
   depthMats.foliage=depth('fol',T.leaves,1);depthMats.rock=depth('rock',null,0);
