@@ -33,7 +33,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'){e.preventDefault();if(!e.repeat)emit('escape');return;}
   const a=byCode[e.code];
   if(!a||e.ctrlKey||e.metaKey)return;
-  if(G.mode==='drive'||G.mode==='photo'||a==='map')e.preventDefault();
+  if(G.mode==='drive'||G.mode==='photo'||G.mode==='map'&&a==='map')e.preventDefault();
   if(!e.repeat){down[a]=1;emit('action',a);}
 },true);
 addEventListener('keyup',e=>{const a=byCode[e.code];if(a)down[a]=0;},true);

@@ -158,9 +158,9 @@ export function findRoute(from,to,limit=26000){
   return trace(segs,to,best);
 }
 function trace(segs,to,time){
-  const X=[],Y=[],Z=[],D=[],V=[],steps=[],p={x:0,y:0,z:0,tx:0,tz:0};
+  const X=[],Y=[],Z=[],D=[],V=[],LN=[],steps=[],p={x:0,y:0,z:0,tx:0,tz:0};
   let d=0,lastT=null,lastE=null;
-  const add=v=>{const n=X.length;if(n){const q=hypot(p.x-X[n-1],p.z-Z[n-1]);if(q<.6)return;d+=q;}X.push(p.x);Y.push(p.y);Z.push(p.z);D.push(d);V.push(v);};
+  const add=(v,l=0)=>{const n=X.length;if(n){const q=hypot(p.x-X[n-1],p.z-Z[n-1]);if(q<.6)return;d+=q;}X.push(p.x);Y.push(p.y);Z.push(p.z);D.push(d);V.push(v);LN.push(l);};
   for(const [e,s0,s1] of segs){
     if(e.t==='b'){lastE=lastE||e;continue;}
     const n=max(1,Math.ceil((s1-s0)/10)),trim=lastE?min(9,(s1-s0)*.2):0;
@@ -170,13 +170,13 @@ function trace(segs,to,time){
       const kind=abs(ang)<28?(e.t==='u'&&!e.rev?'ramp':e.t==='u'?'exit':lastE&&lastE.t==='r'&&e.t==='r'&&lastE.road!==e.road?'keep':null):abs(ang)>150?'uturn':(ang<0?'left':'right');
       if(kind)steps.push({d,kind,name:edgeName(e)});
     }
-    for(let k=0;k<=n;k++){edgePoint(e,lerp(s0+trim,s1-(e===segs[segs.length-1][0]?0:min(9,(s1-s0)*.2)),k/n),0,p);add(e.v);}
+    for(let k=0;k<=n;k++){edgePoint(e,lerp(s0+trim,s1-(e===segs[segs.length-1][0]?0:min(9,(s1-s0)*.2)),k/n),0,p);add(e.v,e.t==='r'&&e.road.kind==='highway'?6.4:e.lanes[0]);}
     lastT=[p.tx,p.tz];lastE=e;
   }
   p.x=to.x;p.y=to.y||0;p.z=to.z;add(8);
   steps.push({d,kind:'goal',name:''});
   const T=new Float64Array(X.length);for(let i=X.length-2;i>=0;i--)T[i]=T[i+1]+(D[i+1]-D[i])/V[i];
-  return{X:Float32Array.from(X),Y:Float32Array.from(Y),Z:Float32Array.from(Z),D:Float32Array.from(D),T,n:X.length,len:d,time,steps,i:0,left:d,eta:T[0],off:0};
+  return{X:Float32Array.from(X),Y:Float32Array.from(Y),Z:Float32Array.from(Z),D:Float32Array.from(D),V:Float32Array.from(V),L:Float32Array.from(LN),T,n:X.length,len:d,time,steps,i:0,left:d,eta:T[0],off:0};
 }
 export function follow(r,x,z){
   let bi=r.i,bd=1e18,bt=0;

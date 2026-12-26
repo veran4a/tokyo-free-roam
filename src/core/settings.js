@@ -16,7 +16,7 @@ export const DEFAULTS={
   volMaster:.8,volEngine:1,volAmbient:.8,volTraffic:.8,volFx:1,mute:false,
   steerSens:1,steerAssist:1,driftAssist:.7,abs:true,tcs:true,esp:true,manual:false,rumble:true,deadzone:.12,invertLook:false,
   gauge:'both',hud:true,showFps:false,units:'kmh',damage:true,
-  traffic:0,weather:'after',autoWeather:false,hour:21.5,timeFlow:0,start:'neon',
+  traffic:2,weather:'after',autoWeather:false,hour:21.5,timeFlow:0,start:'neon',
   keys:null
 };
 function strip(o){const q={...o};delete q.label;return q;}

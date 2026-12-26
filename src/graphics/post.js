@@ -82,11 +82,14 @@ let rt=null,A=null,AO=null,AO2=null,god=null,mips=[],mir=null,dof=null,ldr=null,
 export const view={w:0,h:0,pw:0,ph:0,scale:1,dyn:1};
 const mk=(w,h,o={})=>new THREE.WebGLRenderTarget(max(1,w|0),max(1,h|0),{type:HF,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,...o});
 const kill=()=>{for(const r of[rt,A,AO,AO2,god,mir,dof,ldr,...mips])if(r){r.depthTexture?.dispose();r.dispose();}rt=A=AO=AO2=god=mir=dof=ldr=null;mips=[];};
+let force=null;
+export function forceSize(f){force=f;buildTargets();}
 export function buildTargets(){
   kill();
   const s=G.settings,pr=min(devicePixelRatio||1,2);
   let w=innerWidth*pr,h=innerHeight*pr;
   if(s.resolution!=='native'){const q=+s.resolution;if(q&&q<h){w=w*q/h;h=q;}}
+  if(force){w=force[0];h=force[1];}
   PW=w|0;PH=h|0;renderer.setPixelRatio(1);renderer.setSize(PW,PH,false);
   W=max(320,PW*s.scale*view.dyn)|0;H=max(180,PH*s.scale*view.dyn)|0;
   const samples=s.aa==='msaa4'?4:s.aa==='msaa2'?2:s.aa==='msaa8'?8:0;

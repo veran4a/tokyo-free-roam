@@ -18,7 +18,7 @@ import {Vehicle,STEP} from '../physics/vehicle.js';
 import {Car,carEnv} from '../vehicles/car.js';
 import {CARS,CAR} from '../vehicles/specs.js';
 import {buildFor,setBuildFor,profile} from './save.js';
-import {updateCamera,resetCam,cam,updateOrbit,orbit,CAMS} from './camera.js';
+import {updateCamera,resetCam,cam,updateOrbit,orbit,CAMS,nextCam} from './camera.js';
 import {driveInput,pollPad,rumble,down,pad,mouse,clearInput} from './input.js';
 import {Snd,initAudio,buildEngine,tickAudio,sfx,volumes,muteAll,burst} from '../audio/audio.js';
 import {buildTraffic,updateTraffic,collideTraffic,trafficInfo,clearTraffic} from '../traffic/traffic.js';
@@ -158,7 +158,7 @@ function events(){
     else if(e.type==='nitro')sfx.nitro();
     else if(e.type==='land'){const h=p;sfx.land(h);cam.hit=max(cam.hit,h*.7);rumble(h*.5,h,160);if(h>.25)dust(x,v.p.y-v.t.cgh+.1-0,z,v.v.x*.4,v.v.z*.4,10*h,1,.25,.24,.23,.25);}
     else if(e.type==='landed'){G.stats.jumps++;G.stats.longestAir=max(G.stats.longestAir,p);if(p>.7)emit('air',p);}
-    else if(e.type==='hit'){const h=min(1,p*1.25);if(h>.04){sfx.hit(h);if(h>.45)sfx.glass(h);cam.hit=max(cam.hit,h);sparks(x,e.y,z,v.v.x*.4,2,v.v.z*.4,h*46,v.p.y-v.t.cgh);rumble(h,h,220);if(p>.15)dent(e.x,e.y,e.z,clamp((p-.13)*1.7,.05,1));}}
+    else if(e.type==='hit'){const h=min(1,p*1.25);if(h>.04){sfx.hit(h);emit('impact',h);if(h>.45)sfx.glass(h);cam.hit=max(cam.hit,h);sparks(x,e.y,z,v.v.x*.4,2,v.v.z*.4,h*46,v.p.y-v.t.cgh);rumble(h,h,220);if(p>.15)dent(e.x,e.y,e.z,clamp((p-.13)*1.7,.05,1));}}
     else if(e.type==='scrape'||e.type==='grind'){if(Math.random()<.5)sfx.scrape(p);sparks(x,e.y,z,v.v.x*.8,1,v.v.z*.8,2+p*4,v.p.y-v.t.cgh);RT.scr=min(1,RT.scr+.002);}
   }
   v.events.length=0;
@@ -212,6 +212,9 @@ function carLights(dt){
     l.intensity=ok?(hi?330:170)*lerp(.35,1,night+(RT.tunnel?.7:0)):0;l.angle=hi?.44:.54;l.distance=hi?210:125;
     if(!ok)continue;
     l.position.set(k*.62,.64,c.box.zF-.05).applyMatrix4(g.matrixWorld);l.target.position.set(k*(hi?.7:1.3),hi?.35:-.45,c.box.zF+22).applyMatrix4(g.matrixWorld);l.updateMatrixWorld();l.target.updateMatrixWorld();
+  }
+  if(G.mode==='menu'||G.mode==='garage')for(const {l,k} of spots){
+    l.intensity=lerp(14,30,night)*(k>0?.6:1);l.angle=.44;l.distance=26;l.position.set(k*5.4,3.6,c.box.zF+(k>0?.6:-5.2)).applyMatrix4(g.matrixWorld);l.target.position.set(0,.4,0).applyMatrix4(g.matrixWorld);l.updateMatrixWorld();l.target.updateMatrixWorld();
   }
   const heat=max(...v.wheels.map(w=>w.heat||0));CM.disc.emissiveIntensity=clamp(heat,0,1)**2*1.6;
   RT.flame=max(0,(RT.flame||0)-dt);const ev=v.t.electric;
@@ -300,7 +303,7 @@ export function draw(dt,mode,cx,cy,cz){
   post.gpu.poll();if(!(RT.frame%4))post.gpu.begin();
   const s=G.settings;
   post.mirror(G.vehicle.p.x,G.vehicle.p.y,G.vehicle.p.z,RT.city);
-  post.envStep(cx,cy+1.1,cz,false);
+  {const all=!!RT.envAll;RT.envAll=false;post.envStep(cx,cy+1.1,cz,all);}
   const f=mode==='drive'||mode==='bench'?s.shadowDist*.42:0;
   camera.getWorldDirection(v1);
   if(s.shadow){focusShadow(cx+v1.x*f,cy,cz+v1.z*f);if(s.shadow>2000||!(shT++%2)||RT.shadowNow)renderer.shadowMap.needsUpdate=true;}
@@ -334,6 +337,6 @@ export function dynamicRes(dt,ms){
   const n=dyF>goal*1.06?max(.55,d-.08):dyF<goal*.82?min(1,d+.05):d;
   if(abs(n-d)>.01){post.view.dyn=n;post.buildTargets();}
 }
-export {initAudio,muteAll,sfx,cam,orbit,CAMS,post,wstats,pickWeather,SK};
+export {nextCam,volumes,initAudio,muteAll,sfx,cam,orbit,CAMS,post,wstats,pickWeather,SK};
 onSkidReset(()=>{if(G.vehicle)for(const w of G.vehicle.wheels)w.sk=null;});
 on('rebase',()=>{cam.init=false;});

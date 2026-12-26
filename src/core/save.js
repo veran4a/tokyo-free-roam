@@ -43,6 +43,7 @@ export async function save(manual){
   busy=false;emit('saved',ok,manual);
   return ok;
 }
+export async function wipe(){try{localStorage.removeItem(LS);}catch{}if(db)await tx('readwrite',s=>s.delete(KEY)).catch(()=>{});}
 export function saveSync(){try{localStorage.setItem(LS,JSON.stringify(snapshot()));}catch{}if(db)try{db.transaction(STORE,'readwrite').objectStore(STORE).put(snapshot(),KEY);}catch{}}
 export const exportText=()=>JSON.stringify(snapshot(),null,1);
 export function importText(t){const d=JSON.parse(t);if(d?.app!=='tokyo-acik-yol')throw new Error('Bu dosya bu oyunun kaydı değil.');restore(d);return save(true);}
