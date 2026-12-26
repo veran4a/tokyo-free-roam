@@ -13,6 +13,7 @@ import {world,refreshNear,heightAt,ceilingAt,info,SURF,key} from '../world/groun
 import {S,DY,CITY_J,CITY_EDGE,unwarp,warp,isEX,isEZ,hwX,hwZ,northOf,fd,gd,ff,gg,onDeck} from '../world/layout.js';
 import {ROADS,roadHits,riverDist,PORTALS} from '../world/roads.js';
 import {mountainMask,forestMask,shoreZ} from '../world/relief.js';
+import {buildGarageRoom,GY,RX,RZ,RH} from '../world/garage.js';
 import {buildBreakables,updateBreakables,hitProps,resetBreakables} from '../world/breakables.js';
 import {Vehicle,STEP} from '../physics/vehicle.js';
 import {Car,carEnv} from '../vehicles/car.js';
@@ -36,7 +37,7 @@ export async function boot(progressFn){
   buildMaterials();buildFlora();floraSettings(s.treeDist,s.trees);
   setShadow();post.buildTargets();post.buildEnv();
   buildFx();buildBreakables();buildWater();buildTraffic();
-  for(const k of[1,-1]){const l=new THREE.SpotLight(0xe8efff,0,150,.52,.75,1.25);l.castShadow=false;scene.add(l,l.target);spots.push({l,k});}
+  for(const k of[1,-1]){const l=new THREE.SpotLight(0xe8efff,0,150,.52,.75,1.25);l.castShadow=false;l.layers.enable(LAYER.GARAGE);scene.add(l,l.target);spots.push({l,k});}
   contact=contactShadow();
   pickWeather(s.weather,true);
   progressFn(.38,'Araç hazırlanıyor');
@@ -61,7 +62,7 @@ function contactShadow(){
   for(let j=0;j<256;j++)for(let i=0;i<128;i++){const u=abs(i-63.5)/63.5,w=abs(j-127.5)/127.5,q=(1-sstep(.56,1,u))*(1-sstep(.72,1,w));im.data[(j*128+i)*4+3]=q*255;}
   x.putImageData(im,0,0);aoTex=new THREE.CanvasTexture(c);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1,1,4).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:aoTex,color:0,transparent:true,depthWrite:false,opacity:.8,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}));
-  m.layers.set(LAYER.GROUND);m.renderOrder=3;scene.add(m);return m;
+  m.layers.set(LAYER.GROUND);m.layers.enable(LAYER.GARAGE);m.renderOrder=3;scene.add(m);return m;
 }
 export function selectCar(id){
   const b=buildFor(id);profile.car=id;
@@ -214,6 +215,7 @@ function carLights(dt){
     l.position.set(k*.62,.64,c.box.zF-.05).applyMatrix4(g.matrixWorld);l.target.position.set(k*(hi?.7:1.3),hi?.35:-.45,c.box.zF+22).applyMatrix4(g.matrixWorld);l.updateMatrixWorld();l.target.updateMatrixWorld();
   }
   if(G.mode==='menu'||G.mode==='garage')for(const {l,k} of spots){
+    if(RT.indoor){l.intensity=k>0?20:24;l.angle=.56;l.distance=20;l.position.set(k*4.4,3.9,k>0?4.2:-4.6).applyMatrix4(g.matrixWorld);l.target.position.set(0,.4,0).applyMatrix4(g.matrixWorld);l.updateMatrixWorld();l.target.updateMatrixWorld();continue;}
     l.intensity=lerp(14,30,night)*(k>0?.6:1);l.angle=.44;l.distance=26;l.position.set(k*5.4,3.6,c.box.zF+(k>0?.6:-5.2)).applyMatrix4(g.matrixWorld);l.target.position.set(0,.4,0).applyMatrix4(g.matrixWorld);l.updateMatrixWorld();l.target.updateMatrixWorld();
   }
   const heat=max(...v.wheels.map(w=>w.heat||0));CM.disc.emissiveIntensity=clamp(heat,0,1)**2*1.6;
@@ -246,11 +248,19 @@ function placement(){
   if(k!==RT.rk){RT.rt=(RT.rt||0)+1;if(RT.rt>12){RT.rk=k;RT.region=r;RT.rt=0;const isNew=!G.discovered.has(k);G.discovered.add(k);emit('region',r,isNew,k);}}else RT.rt=0;
 }
 let spin=0;
+const ROOM={x:RX,z:RZ,h:RH};
+function indoor(on){
+  if(!!RT.indoor===on)return;
+  RT.indoor=on;buildGarageRoom().visible=on;post.setIndoor(on);RT.envAll=2;
+}
 export function visuals(dt,mode){
   const v=G.vehicle,c=G.car,al=RT.acc/STEP;
   c.sync(v,al,O);
   const g=c.group.position;
   if(c.dashK!==undefined)c.paintDash(v);
+  if(RT.indoor){
+    c.pose(0,GY,0,0);c.group.updateMatrixWorld(true);contact.position.set(0,GY+.016,(c.box.zF+c.box.zR)/2);contact.scale.set(c.box.W*2.35,1,(c.box.zF-c.box.zR)*1.12);contact.quaternion.identity();contact.material.opacity=.8;contact.visible=true;carLights(dt);return;
+  }
   const h=contact,inA=v.contacts<1;
   heightAt(v.p.x,v.p.z,v.p.y+.3);const gy=heightAt(v.p.x,v.p.z,v.p.y+.3),lift=v.p.y-v.t.cgh-gy;
   h.position.set(g.x+v.m[6]*(c.box.zF+c.box.zR)/2,gy+.02,g.z+v.m[8]*(c.box.zF+c.box.zR)/2);h.scale.set(c.box.W*2.35,1,(c.box.zF-c.box.zR)*1.12);
@@ -269,17 +279,19 @@ export function frame(dt){
   const X=v.p.x,Y=v.p.y,Z=v.p.z;
   rebaseIfNeeded(X,Z);
   const photo=mode==='photo';
+  indoor(!!RT.garageView&&(mode==='garage'||mode==='menu'));
   updateSky(photo?0:dt,X,Z,photo);
+  if(RT.indoor){sun.intensity=0;hemi.intensity=2.7;hemi.color.setRGB(1,.96,.95);hemi.groundColor.setRGB(.42,.36,.38);SK.exposure=1.08;}
   visuals(dt,mode);
-  const g=G.car.group.position,cx=g.x+v.m[6]*v.t.cgz,cz=g.z+v.m[8]*v.t.cgz;
+  const g=G.car.group.position,cx=RT.indoor?0:g.x+v.m[6]*v.t.cgz,cz=RT.indoor?0:g.z+v.m[8]*v.t.cgz;
   if(RT.camera)RT.camera(dt,g);
   else if(drive||mode==='pause'||mode==='map'){if(drive)updateCamera(dt,G.car,v,cx,g.y,cz);}
-  else if(mode!=='photo')updateOrbit(dt,cx,g.y,cz,RT.orbitSide||0);
+  else if(mode!=='photo')updateOrbit(dt,cx,g.y,cz,RT.orbitSide||0,RT.indoor?ROOM:null);
   placementTick(drive);
   if(drive){wheelFx(dt);updateTraffic(dt,v);}
   updateBreakables(drive?dt:0,X,Z);
   velV.set(v.v.x,v.v.y,v.v.z);if(!drive)velV.set(0,0,0);
-  updateFx(drive||photo&&false?dt:mode==='photo'?0:dt,camera,post.view.h,velV,petal(X,Z),RT.covered,RT.lit||lit);
+  updateFx(drive||photo&&false?dt:mode==='photo'?0:dt,camera,post.view.h,velV,RT.indoor?0:petal(X,Z),RT.covered||RT.indoor,RT.lit||lit);
   if(!RT.loading)stream(X,Z,drive?v.v.x:0,drive?v.v.z:0,drive?620000:2e6,drive?(abs(v.vf)>50?2.6:2):6);
   updateFlora(X,Z);waterVisibility(X,Z);
   M.tuft.fade.value=G.settings.envDetail>1?92:G.settings.envDetail?72:54;
@@ -304,14 +316,14 @@ export function draw(dt,mode,cx,cy,cz){
   post.gpu.poll();if(!(RT.frame%4))post.gpu.begin();
   const s=G.settings;
   post.mirror(G.vehicle.p.x,G.vehicle.p.y,G.vehicle.p.z,RT.city);
-  {const all=!!RT.envAll;RT.envAll=false;post.envStep(cx,cy+1.1,cz,all);}
+  {const all=!!RT.envAll;RT.envAll=RT.envAll===2?1:0;post.envStep(cx,cy+1.1,cz,all);}
   const inside=cam.mode>3&&cam.mode<6&&(mode==='drive'||mode==='bench'||mode==='pause');
   G.car.setCockpit(inside,G.sky.night);if(inside&&!(RT.frame&1))post.rearView(G.car);
   const f=mode==='drive'||mode==='bench'?s.shadowDist*.42:0;
   camera.getWorldDirection(v1);
-  if(s.shadow){focusShadow(cx+v1.x*f,cy,cz+v1.z*f);if(s.shadow>2000||!(shT++%2)||RT.shadowNow)renderer.shadowMap.needsUpdate=true;}
+  if(s.shadow&&!RT.indoor){focusShadow(cx+v1.x*f,cy,cz+v1.z*f);if(s.shadow>2000||!(shT++%2)||RT.shadowNow)renderer.shadowMap.needsUpdate=true;}
   const ph=RT.photo;
-  post.render({blur:mode==='drive'||mode==='bench'?cam.blur:0,time:G.time,dofOn:mode==='photo'&&ph?.aperture>0,focus:ph?.focus||6,aperture:(ph?.aperture||0)*.6});
+  post.render({blur:mode==='drive'||mode==='bench'?cam.blur:0,time:G.time,dofOn:mode==='photo'&&ph?.aperture>0,focus:ph?.focus||6,aperture:(ph?.aperture||0)*.6,atmos:!RT.indoor});
   post.gpu.end();
   RT.calls=renderer.info.render.calls;RT.tris=renderer.info.render.triangles;
 }

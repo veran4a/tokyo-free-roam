@@ -109,8 +109,15 @@ export function needDof(on){if(on&&!dof)dof=mk(W,H);if(!on&&dof){dof.dispose();d
 
 const mc=new THREE.PerspectiveCamera(),mN=new THREE.Vector3(0,1,0),mP=new THREE.Plane(),mCP=new THREE.Vector4(),mQ=new THREE.Vector4(),mR=new THREE.Matrix4(),mW=new THREE.Vector3(),mC=new THREE.Vector3(),mV=new THREE.Vector3(),mT=new THREE.Vector3(),mL=new THREE.Vector3();
 mc.layers.set(LAYER.CITY);mc.layers.enable(LAYER.CAR);mc.layers.enable(LAYER.FAR);
+let indoor=false;
+export function setIndoor(on){
+  if(indoor===on)return;indoor=on;
+  camera.layers.enableAll();camera.layers.disable(LAYER.GARAGE);if(on){camera.layers.set(LAYER.GARAGE);camera.layers.enable(LAYER.CAR);}
+  for(const c of cubeCam.children){c.layers.set(on?LAYER.GARAGE:LAYER.CITY);if(!on){c.layers.enable(LAYER.GROUND);c.layers.enable(LAYER.FAR);}}
+}
 export function mirror(X,Y,Z,cityness){
   let h=0,on=!!mir;
+  if(indoor){UN.uReflOn.value=0;return false;}
   if(cityness<.02){
     const lake=hypot(X-LAKE.x,Z-LAKE.z)<LAKE.r+260;
     h=lake?LAKE.y:SEA;on=on&&(lake||Z>4300);

@@ -17,8 +17,8 @@ export const scene=new THREE.Scene();
 export const FOG=new THREE.Color(.082,.058,.135);
 scene.fog=new THREE.FogExp2(FOG,.00185);
 export const camera=new THREE.PerspectiveCamera(58,1,.12,9000);
-export const LAYER={CITY:0,GROUND:1,CAR:2,DETAIL:3,FAR:4};
-camera.layers.enableAll();
+export const LAYER={CITY:0,GROUND:1,CAR:2,DETAIL:3,FAR:4,GARAGE:5};
+camera.layers.enableAll();camera.layers.disable(5);
 
 export const UN={
   uTime:{value:0},uNoise:{value:null},uRefl:{value:null},uReflM:{value:new THREE.Matrix4()},uPlane:{value:0},uReflOn:{value:1},

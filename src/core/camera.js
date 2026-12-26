@@ -79,7 +79,7 @@ export function updateCamera(dt,car,v,x,y,z){
   cam.blur=m===6?0:clamp((sp-18)/70,0,1)*.035+(v.nosOn?.022:0);
 }
 export const orbit={yaw:.75,pitch:.16,dist:6.2,ty:.62,tx:0,auto:true,vy:0,off:0};
-export function updateOrbit(dt,x,y,z,side=0){
+export function updateOrbit(dt,x,y,z,side=0,room=null){
   if(mouse.drag||mouse.dx||mouse.dy){orbit.yaw-=mouse.dx*.006;orbit.pitch=clamp(orbit.pitch+mouse.dy*.004,-.05,1.3);orbit.auto=false;}
   mouse.dx=mouse.dy=0;
   if(mouse.wheel){orbit.dist=clamp(orbit.dist*(1+mouse.wheel*.09),2.6,13);mouse.wheel=0;}
@@ -87,7 +87,9 @@ export function updateOrbit(dt,x,y,z,side=0){
   orbit.off+=(side-orbit.off)*(1-exp(-dt*5));
   cam.near=.12;
   const d=orbit.dist,cp=cos(orbit.pitch);
-  camera.up.copy(UP);camera.position.set(x+sin(orbit.yaw)*d*cp,max(y+.18,y+orbit.ty+sin(orbit.pitch)*d),z+cos(orbit.yaw)*d*cp);
+  let ex=sin(orbit.yaw)*d*cp,ey=orbit.ty+sin(orbit.pitch)*d,ez=cos(orbit.yaw)*d*cp;
+  if(room){const k=min(1,(room.x-.35)/max(abs(ex),.01),(room.z-.35)/max(abs(ez),.01),(room.h-.55-orbit.ty)/max(ey-orbit.ty,.01));ex*=k;ez*=k;ey=orbit.ty+(ey-orbit.ty)*k;}
+  camera.up.copy(UP);camera.position.set(x+ex,max(y+.18,y+ey),z+ez);
   L.set(x,y+orbit.ty,z);camera.lookAt(L);
   camera.fov=36;camera.near=.12;camera.aspect=camera.aspect;camera.updateProjectionMatrix();
   if(abs(orbit.off)>.001){const e=camera.projectionMatrix.elements;e[8]+=orbit.off;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();}

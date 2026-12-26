@@ -70,6 +70,7 @@ sun.shadow.camera.near=1;sun.shadow.camera.far=900;
 scene.add(sun,sun.target);
 export const hemi=new THREE.HemisphereLight(0x5b66b0,0x3a2430,.75);
 scene.add(hemi);
+sun.layers.enable(LAYER.GARAGE);hemi.layers.enable(LAYER.GARAGE);
 export function setShadow(){
   const s=G.settings,z=s.shadow;
   sun.castShadow=z>0;

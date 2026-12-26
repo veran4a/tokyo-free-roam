@@ -17,8 +17,8 @@ function apply(name){
   if(old){screens[old].leave?.();const e=screens[old].el;e.classList.remove('in');e.inert=true;setTimeout(()=>{if(current!==old)e.hidden=true;},180);}
   current=name;
   document.body.dataset.screen=name||'drive';
-  if(!name){G.mode='drive';clearInput();document.activeElement?.blur?.();emit('mode','drive');return;}
-  const s=screens[name];
+  if(!name){RT.garageView=false;G.mode='drive';clearInput();document.activeElement?.blur?.();emit('mode','drive');return;}
+  const s=screens[name];RT.garageView=name==='garage'||name==='tune'||name==='cars';
   G.mode=name==='settings'||name==='stats'?base==='pause'?'pause':'menu':MODES[name]||'menu';
   clearInput();s.el.hidden=false;s.el.inert=false;s.enter?.(old);
   void s.el.offsetWidth;s.el.classList.add('in');
